@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Run the behaviour evals for one plugin, or for every plugin.
+# Run the behavior evals for one plugin, or for every plugin.
 #
 # Each eval run is a real model call on your own Claude Code credential.
 #

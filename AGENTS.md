@@ -1,13 +1,10 @@
-# Mailchimp guidance for AI agents
+# Mailchimp Guidance for AI Agents
 
-This file is fallback guidance for agents that don't load Agent Skills. If
-your agent supports skills, install them instead (see [README.md](README.md)).
+This file is fallback guidance for agents that don't load Agent Skills. If your agent supports skills, install them instead (see [README.md](README.md)).
 
-## When you're integrating with the Mailchimp Marketing API
+## When You're Integrating with the Mailchimp Marketing API
 
-Before you write code for one of the tasks below, fetch the matching skill
-and follow it. Each one covers a case where the obvious implementation is
-the wrong one.
+Before you write code for one of the tasks below, fetch the matching skill and follow it. Each one covers a case where the obvious implementation is the wrong one.
 
 <!-- skills:mailchimp-marketing:start -->
 _No skills are published from this repository yet._
@@ -19,8 +16,14 @@ For anything else about the Marketing API:
 - Any docs page is available as Markdown by appending `.md` to its URL.
 - Don't guess endpoint names, parameters, or limits. Look them up.
 
-## When you're designing a RESTful API
+## When You're Designing a RESTful API
 
 <!-- skills:api-design:start -->
 _No skills are published from this repository yet._
 <!-- skills:api-design:end -->
+
+## When You're Contributing to This Repository
+
+This section applies only when you're working in the `mailchimp/agent-skills` repository itself. Skip it if this file was copied into another project.
+
+Before you change anything, read `CONTRIBUTING.md` and every rule in `.agents/rules/`. Follow the rules in everything you write here: skills, docs, comments, commit messages, and pull request descriptions. A rule whose frontmatter has `alwaysApply: false` covers only the files its `paths` list matches.
