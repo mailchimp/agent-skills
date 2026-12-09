@@ -35,7 +35,7 @@ This repository is public. Don't include internal system names, hostnames, unrel
 ## Adding a Skill
 
 1. Create `plugins/<plugin>/skills/<skill-name>/SKILL.md`.
-2. List it in the table in `plugins/<plugin>/README.md`, with a link to `skills/<skill-name>/SKILL.md` and a one-sentence summary.
+2. Add its name and a one-sentence summary to `plugins/<plugin>/skills.json`, then run `sync_manifests.py`. The summary completes the phrase "Use it when," and the order of the file is the order skills are listed in.
 3. Add at least one eval case in `plugins/<plugin>/evals/`. See [tests/README.md](tests/README.md).
 4. Run the three commands above.
 
@@ -73,9 +73,10 @@ Keep contributor guidance out of the root `AGENTS.md`, apart from its short cont
 | A plugin's name, version, or description | `plugins/<plugin>/plugin.json` | run `sync_manifests.py` |
 | A plugin's MCP servers | `plugins/<plugin>/mcp.json` | run `sync_manifests.py` |
 | The marketplace name, owner, or plugin list | `repo.config.json` | run `sync_manifests.py` |
+| The list of a plugin's skills and their summaries | `plugins/<plugin>/skills.json` | run `sync_manifests.py` |
 | The logo | `assets/` (see [assets/README.md](assets/README.md)) and `logo` in `repo.config.json` | run `sync_manifests.py` |
 
-Don't edit the generated files by hand: the three `marketplace.json` catalogs, every file under a `.claude-plugin/`, `.cursor-plugin/`, or `.antigravity-plugin/` directory, every `mcp_config.json`, and each plugin's `assets/logo.png`. CI fails if they drift from their sources. In Claude Code and Grok Build, a `PreToolUse` hook in `.claude/settings.json` (`scripts/guard_generated_files.py`) also blocks agent edits to these files.
+Don't edit the generated files by hand: the three `marketplace.json` catalogs, every file under a `.claude-plugin/`, `.cursor-plugin/`, or `.antigravity-plugin/` directory, every `mcp_config.json`, and each plugin's `assets/logo.png`. The skills tables in each plugin's `README.md` and in `AGENTS.md` are generated too, between their `<!-- skills:<plugin>:start -->` and `<!-- skills:<plugin>:end -->` markers; the rest of those files is written by hand. CI fails if any of these drift from their sources. In Claude Code and Grok Build, a `PreToolUse` hook in `.claude/settings.json` (`scripts/guard_generated_files.py`) also blocks agent edits to these files.
 
 Renaming the marketplace or repository also means updating the install commands in `README.md`, which are plain text.
 
@@ -128,6 +129,6 @@ On a release, the `sync-docs-site` workflow builds the copy and opens a pull req
 | `DOCS_YML_PATH` | Variable | The path in that repository to the `docs.yml` that lists the skills |
 | `DOCS_REPO_TOKEN` | Secret | A token that can push a branch and open a pull request in that repository |
 
-The pull request also rewrites the list of skills in the docs site's `docs.yml`, which fills the "Install the Mailchimp skills" page action. Each item takes its description from the skill's row in the plugin README table, so every published skill needs a row there, and its URL from `baseUrl` under `docsSite`. To do the same by hand, pass `--docs-yml <file>` to `build_docs_skills.py`.
+The pull request also rewrites the list of skills in the docs site's `docs.yml`, which fills the "Install the Mailchimp skills" page action. Each item takes its description from the skill's summary in `skills.json` and its URL from `baseUrl` under `docsSite`. To do the same by hand, pass `--docs-yml <file>` to `build_docs_skills.py`.
 
 Docs pages that describe the skills in prose aren't generated. Update them in the pull request the workflow opens.

@@ -4,13 +4,12 @@
 Checks:
   1. Plugin manifests: Agent Plugins 1.0 schema URL, name rules, name matches
      the directory, version present, plugin listed in repo.config.json.
-  2. Generated manifests match their sources (names and versions agree
-     everywhere). Fix with: python3 scripts/sync_manifests.py
+  2. Generated manifests and skills tables match their sources (names and
+     versions agree everywhere). Fix with: python3 scripts/sync_manifests.py
   3. Every SKILL.md has valid `name` and `description` frontmatter per the
      Agent Skills spec, and `name` matches its directory.
-  4. Skill inventory: every skill on disk is listed in its plugin's README,
-     and every skill a README or manifest lists exists on disk. A skill
-     published to the docs site has a README table row with a summary.
+  4. Skill inventory: every skill on disk is listed in its plugin's
+     skills.json with a summary, and every skill listed there exists on disk.
   5. Links in skill files are absolute https URLs, or relative paths to a
      file that exists inside the same skill folder (references/, scripts/,
      assets/).
@@ -39,14 +38,16 @@ from _lib import (
     AGENT_PLUGINS_MCP_SCHEMA,
     AGENT_PLUGINS_SCHEMA,
     ROOT,
+    apply_sections,
     expected_copies,
     expected_files,
+    expected_sections,
+    load_skill_list,
     load_config,
     load_json,
     parse_frontmatter,
     plugin_dirs,
     skill_dirs,
-    skill_summaries,
 )
 
 # Agent Plugins 1.0 section 5.5.
@@ -128,6 +129,15 @@ def check_generated() -> None:
             err(path, "missing generated manifest; run scripts/sync_manifests.py")
         elif path.read_text(encoding="utf-8") != text:
             err(path, "out of date with its source; run scripts/sync_manifests.py")
+    for path, sections in expected_sections().items():
+        if not path.exists():
+            continue
+        current = path.read_text(encoding="utf-8")
+        try:
+            if apply_sections(current, sections) != current:
+                err(path, "skills table is out of date with skills.json; run scripts/sync_manifests.py")
+        except ValueError as exc:
+            err(path, str(exc))
     for path, source in expected_copies().items():
         if not source.is_file():
             err(source, "logo named in repo.config.json does not exist")
@@ -169,8 +179,6 @@ def check_links(path, body: str, skill_dir) -> None:
 def check_skills() -> None:
     seen: dict[str, str] = {}
     for pdir in plugin_dirs():
-        readme = (pdir / "README.md").read_text(encoding="utf-8") if (pdir / "README.md").exists() else ""
-        listed = set(re.findall(r"skills/([a-z0-9-]+)/SKILL\.md", readme))
         present = set()
 
         for sdir in skill_dirs(pdir):
@@ -221,17 +229,25 @@ def check_skills() -> None:
             if not any(c == name or c.startswith(name + "-") for c in cases):
                 warnings.append(f"{pdir.relative_to(ROOT)}: skill '{name}' has no eval case in evals/")
 
-        # The docs site lists each published skill with its README summary.
-        if pdir.name in load_config().get("docsSite", {}).get("plugins", []):
-            summaries = skill_summaries(pdir)
-            for name in sorted((present & listed) - set(summaries)):
-                err(pdir / "README.md", f"skill '{name}' needs a table row with a summary: "
-                    f"| [`{name}`](skills/{name}/SKILL.md) | Summary. |")
-
-        for name in sorted(present - listed):
-            err(pdir / "README.md", f"skill '{name}' is on disk but not listed (link to skills/{name}/SKILL.md)")
-        for name in sorted(listed - present):
-            err(pdir / "README.md", f"skill '{name}' is listed but does not exist on disk")
+        # skills.json is the source for every list of this plugin's skills.
+        listing = pdir / "skills.json"
+        if not listing.exists():
+            err(pdir, "missing skills.json")
+        else:
+            entries = load_skill_list(pdir)
+            names = [e.get("name") for e in entries]
+            for name in sorted({n for n in names if names.count(n) > 1}):
+                err(listing, f"skill '{name}' is listed more than once")
+            for e in entries:
+                summary = e.get("summary")
+                if not isinstance(summary, str) or not summary.strip():
+                    err(listing, f"skill '{e.get('name')}' needs a one-sentence `summary`")
+                elif "\n" in summary or "|" in summary:
+                    err(listing, f"skill '{e.get('name')}': summary must be one line without `|`")
+            for name in sorted(present - set(names)):
+                err(listing, f"skill '{name}' is on disk but not listed")
+            for name in sorted(set(names) - present):
+                err(listing, f"skill '{name}' is listed but does not exist on disk")
 
         # Skills are auto-discovered from skills/ by every target. If a
         # manifest ever lists skill paths explicitly, they must exist.

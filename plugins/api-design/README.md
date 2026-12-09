@@ -6,7 +6,9 @@ These skills are for anyone designing an API. They aren't about integrating with
 
 ## Skills
 
-_None yet._
+<!-- skills:api-design:start -->
+The `api-design` plugin has no skills.
+<!-- skills:api-design:end -->
 
 ## Install
 

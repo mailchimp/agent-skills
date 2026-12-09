@@ -3,6 +3,7 @@
 
 Sources of truth:
   repo.config.json            marketplace name, owner, repository, plugin list, logo
+  plugins/<name>/skills.json  each skill's name and one-sentence summary
   plugins/<name>/plugin.json  plugin name, version, description
   plugins/<name>/mcp.json     plugin MCP servers
 
@@ -16,6 +17,8 @@ Generated (never edit by hand):
   plugins/<name>/.antigravity-plugin/plugin.json
   plugins/<name>/mcp_config.json
   plugins/<name>/assets/logo.png (a copy of the logo named in repo.config.json)
+  the skills tables in plugins/<name>/README.md and AGENTS.md, between their
+      `<!-- skills:<name>:start -->` and `<!-- skills:<name>:end -->` markers
 
 Usage:
   python3 scripts/sync_manifests.py          write the generated files
@@ -26,7 +29,7 @@ from __future__ import annotations
 
 import sys
 
-from _lib import ROOT, expected_copies, expected_files
+from _lib import ROOT, apply_sections, expected_copies, expected_files, expected_sections
 
 
 def main() -> int:
@@ -39,6 +42,18 @@ def main() -> int:
         stale.append(path.relative_to(ROOT))
         if not check:
             path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text, encoding="utf-8")
+    for path, sections in expected_sections().items():
+        current = path.read_text(encoding="utf-8")
+        try:
+            text = apply_sections(current, sections)
+        except ValueError as exc:
+            print(f"{path.relative_to(ROOT)}: {exc}", file=sys.stderr)
+            return 1
+        if current == text:
+            continue
+        stale.append(path.relative_to(ROOT))
+        if not check:
             path.write_text(text, encoding="utf-8")
     for path, source in expected_copies().items():
         data = source.read_bytes()

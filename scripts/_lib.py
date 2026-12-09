@@ -183,20 +183,62 @@ def expected_copies() -> dict[Path, Path]:
     return {PLUGINS_DIR / e["name"] / PLUGIN_LOGO: logo for e in cfg["plugins"]}
 
 
-_SUMMARY_ROW = re.compile(
-    r"^\|\s*\[`?([a-z0-9-]+)`?\]\(skills/\1/SKILL\.md\)\s*\|\s*(.+?)\s*\|\s*$", re.M
-)
+# --- Skill lists ----------------------------------------------------------
 
 
-def skill_summaries(plugin_dir: Path) -> dict[str, str]:
-    """Each skill's one-line summary, from the table in the plugin's README.
+def load_skill_list(plugin_dir: Path) -> list[dict]:
+    """The plugin's skills, in display order, from its skills.json.
 
-    A row reads: | [`skill-name`](skills/skill-name/SKILL.md) | Summary. |
+    Each entry has a `name` and a one-sentence `summary`.
     """
-    readme = plugin_dir / "README.md"
-    if not readme.exists():
-        return {}
-    return dict(_SUMMARY_ROW.findall(readme.read_text(encoding="utf-8")))
+    path = plugin_dir / "skills.json"
+    return load_json(path)["skills"] if path.exists() else []
+
+
+def skill_url(cfg: dict, plugin: str, name: str) -> str:
+    """Where an agent without skills support can fetch a skill."""
+    site = cfg.get("docsSite", {})
+    if plugin in site.get("plugins", []):
+        return f"{site['baseUrl'].rstrip('/')}/{name}/SKILL.md"
+    return (f"https://raw.githubusercontent.com/{cfg['repository']}/main/"
+            f"plugins/{plugin}/skills/{name}/SKILL.md")
+
+
+def expected_sections() -> dict[Path, dict[str, str]]:
+    """Generated parts of hand-written files.
+
+    Keyed by file, then by plugin name: the text that belongs between that
+    file's `<!-- skills:<plugin>:start -->` and `<!-- skills:<plugin>:end -->`
+    markers. The source is each plugin's skills.json.
+    """
+    cfg = load_config()
+    sections: dict[Path, dict[str, str]] = {ROOT / "AGENTS.md": {}}
+    for entry in cfg["plugins"]:
+        plugin = entry["name"]
+        skills = load_skill_list(PLUGINS_DIR / plugin)
+        if skills:
+            readme = "| Skill | Use it when |\n| --- | --- |\n" + "".join(
+                f"| [`{s['name']}`](skills/{s['name']}/SKILL.md) | {s['summary']} |\n" for s in skills
+            )
+            agents = "| Task | Skill to fetch |\n| --- | --- |\n" + "".join(
+                f"| {s['summary']} | [`{s['name']}`]({skill_url(cfg, plugin, s['name'])}) |\n" for s in skills
+            )
+        else:
+            readme = agents = f"The `{plugin}` plugin has no skills.\n"
+        sections[PLUGINS_DIR / plugin / "README.md"] = {plugin: readme}
+        sections[ROOT / "AGENTS.md"][plugin] = agents
+    return sections
+
+
+def apply_sections(text: str, sections: dict[str, str]) -> str:
+    """Return `text` with each marked section replaced by its generated body."""
+    for name, body in sections.items():
+        start, end = f"<!-- skills:{name}:start -->\n", f"<!-- skills:{name}:end -->"
+        if text.count(start) != 1 or text.count(end) != 1 or text.index(start) > text.index(end):
+            raise ValueError(f"expected one `{start.strip()}` marker followed by one `{end}` marker")
+        head, rest = text.split(start)
+        text = head + start + body + end + rest.split(end)[1]
+    return text
 
 
 # --- SKILL.md frontmatter -------------------------------------------------

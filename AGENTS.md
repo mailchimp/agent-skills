@@ -24,7 +24,7 @@ For anything else about the Marketing API:
 ## When You're Designing a RESTful API
 
 <!-- skills:api-design:start -->
-_No skills are published from this repository yet._
+The `api-design` plugin has no skills.
 <!-- skills:api-design:end -->
 
 ## When You're Contributing to This Repository

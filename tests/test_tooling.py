@@ -63,9 +63,11 @@ class RepoCopy(unittest.TestCase):
         sdir.mkdir(parents=True)
         (sdir / "SKILL.md").write_text(text if text is not None else GOOD_SKILL.format(name=name))
         if listed:
-            readme = self.root / "plugins" / plugin / "README.md"
-            row = f"| [`{name}`](skills/{name}/SKILL.md) | Summary of {name}. |\n"
-            readme.write_text(readme.read_text() + ("" if readme.read_text().rstrip().endswith("|") else "\n| Skill | Use it when |\n| --- | --- |\n") + row)
+            self.edit_json(
+                f"plugins/{plugin}/skills.json",
+                lambda d: d["skills"].append({"name": name, "summary": f"Summary of {name}."}),
+            )
+            self.run_script("sync_manifests.py")
         return sdir
 
     def edit_json(self, rel: str, change) -> None:
@@ -154,20 +156,50 @@ class TestSkillChecks(RepoCopy):
         self.add_skill("mailchimp-marketing", "do-a-thing", text)
         self.assertEqual(self.validate().returncode, 0)
 
-    def test_skill_must_be_listed_in_plugin_readme(self):
+    def test_skill_must_be_listed_in_skills_json(self):
         self.add_skill("mailchimp-marketing", "do-a-thing", listed=False)
-        self.assertFails("on disk but not listed")
-
-    def test_docs_site_skill_needs_a_summary_row(self):
-        self.add_skill("mailchimp-marketing", "do-a-thing", listed=False)
-        readme = self.root / "plugins/mailchimp-marketing/README.md"
-        readme.write_text(readme.read_text() + "\n- [do-a-thing](skills/do-a-thing/SKILL.md)\n")
-        self.assertFails("skill 'do-a-thing' needs a table row with a summary")
+        self.assertFails("skill 'do-a-thing' is on disk but not listed")
 
     def test_listed_skill_must_exist(self):
-        readme = self.root / "plugins/api-design/README.md"
-        readme.write_text(readme.read_text() + "\n- [ghost](skills/ghost/SKILL.md)\n")
-        self.assertFails("listed but does not exist")
+        self.edit_json(
+            "plugins/api-design/skills.json",
+            lambda d: d["skills"].append({"name": "ghost-skill", "summary": "Not on disk."}),
+        )
+        self.run_script("sync_manifests.py")
+        self.assertFails("skill 'ghost-skill' is listed but does not exist")
+
+    def test_listed_skill_needs_a_summary(self):
+        self.add_skill("mailchimp-marketing", "do-a-thing")
+        self.edit_json(
+            "plugins/mailchimp-marketing/skills.json",
+            lambda d: d["skills"][-1].update(summary=""),
+        )
+        self.assertFails("skill 'do-a-thing' needs a one-sentence `summary`")
+
+    def test_skills_tables_are_generated_from_skills_json(self):
+        self.add_skill("mailchimp-marketing", "do-a-thing")
+        self.add_skill("api-design", "design-a-thing")
+        readme = (self.root / "plugins/mailchimp-marketing/README.md").read_text()
+        self.assertIn("| [`do-a-thing`](skills/do-a-thing/SKILL.md) | Summary of do-a-thing. |", readme)
+        agents = (self.root / "AGENTS.md").read_text()
+        self.assertIn(
+            "| Summary of do-a-thing. | [`do-a-thing`](https://mailchimp.com/developer/"
+            ".well-known/agent-skills/do-a-thing/SKILL.md) |", agents)
+        self.assertIn(
+            "[`design-a-thing`](https://raw.githubusercontent.com/mailchimp/agent-skills/main/"
+            "plugins/api-design/skills/design-a-thing/SKILL.md)", agents)
+        self.assertNotIn("The `api-design` plugin has no skills.", agents)
+
+    def test_skills_table_edited_by_hand_is_stale(self):
+        readme = self.root / "plugins/mailchimp-marketing/README.md"
+        readme.write_text(readme.read_text().replace("| Skill | Use it when |", "| Skill | When |"))
+        self.assertFails("skills table is out of date with skills.json")
+        self.assertEqual(self.run_script("sync_manifests.py", "--check").returncode, 1)
+
+    def test_missing_skills_markers_are_reported(self):
+        agents = self.root / "AGENTS.md"
+        agents.write_text(agents.read_text().replace("<!-- skills:api-design:end -->", ""))
+        self.assertFails("<!-- skills:api-design:start -->")
 
     def test_skill_names_are_unique_across_plugins(self):
         self.add_skill("mailchimp-marketing", "do-a-thing")

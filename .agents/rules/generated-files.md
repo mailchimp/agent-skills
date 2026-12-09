@@ -21,4 +21,4 @@ Find the source in the "Sources of Truth" table in `CONTRIBUTING.md`, edit it, a
 python3 scripts/sync_manifests.py
 ```
 
-A plugin's name, version, or description lives in `plugins/<plugin>/plugin.json`. Its MCP servers live in `plugins/<plugin>/mcp.json`. The marketplace name, owner, plugin list, and logo setting live in `repo.config.json`.
+A plugin's name, version, or description lives in `plugins/<plugin>/plugin.json`. The list of its skills and their summaries lives in `plugins/<plugin>/skills.json`, which also fills the skills tables in the plugin's `README.md` and in `AGENTS.md`; don't edit the text between their `<!-- skills:... -->` markers. Its MCP servers live in `plugins/<plugin>/mcp.json`. The marketplace name, owner, plugin list, and logo setting live in `repo.config.json`.

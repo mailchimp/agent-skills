@@ -16,7 +16,7 @@ only SKILL.md would leave its relative links broken.
 With --docs-yml, it also rewrites the list of skills that the docs site shows
 in its "Install the Mailchimp skills" page action: the `skills:` list inside
 `page-actions:` in the site's docs.yml. Each item gets the skill's name, its
-summary from the plugin README table, and its published URL. The rest of the
+summary from the plugin's skills.json, and its published URL. The rest of the
 file is left as it is.
 
 The plugins to publish, the URL prefix for the index, and the public base URL
@@ -48,9 +48,9 @@ from _lib import (
     PLUGINS_DIR,
     dump_json,
     load_config,
+    load_skill_list,
     parse_frontmatter,
     skill_dirs,
-    skill_summaries,
 )
 
 INDEX_SCHEMA = "https://schemas.agentskills.io/discovery/0.2.0/schema.json"
@@ -143,12 +143,10 @@ def docs_yml_items(indent: str) -> list[str]:
     lines = []
     skills = []
     for plugin in site["plugins"]:
-        summaries = skill_summaries(PLUGINS_DIR / plugin)
+        summaries = {s["name"]: s["summary"] for s in load_skill_list(PLUGINS_DIR / plugin)}
         for sdir in skill_dirs(PLUGINS_DIR / plugin):
             if sdir.name not in summaries:
-                raise SystemExit(
-                    f"skill '{sdir.name}' has no summary row in plugins/{plugin}/README.md"
-                )
+                raise SystemExit(f"skill '{sdir.name}' is not listed in plugins/{plugin}/skills.json")
             skills.append((sdir.name, summaries[sdir.name]))
     for name, summary in sorted(skills):
         lines.append(f"{indent}- name: {name}")

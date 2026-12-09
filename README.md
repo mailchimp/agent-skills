@@ -139,6 +139,7 @@ Point the agent at [AGENTS.md](AGENTS.md), or copy it into your project. It list
 ```
 plugins/<plugin>/plugin.json            Agent Plugins 1.0 manifest (source of truth)
 plugins/<plugin>/mcp.json               MCP servers, if the plugin bundles any
+plugins/<plugin>/skills.json            Skill names and summaries (source for every skills list)
 plugins/<plugin>/skills/<skill>/SKILL.md
 plugins/<plugin>/skills/<skill>/references/  Longer material a skill links to (optional)
 plugins/<plugin>/evals/                 Behavior evals for the plugin's skills
