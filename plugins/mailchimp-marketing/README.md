@@ -6,7 +6,7 @@ The [Marketing API](https://mailchimp.com/developer/marketing/) is how you do th
 
 This plugin gives an AI coding agent skills for building on the Marketing API.
 
-Each skill covers a task where the obvious implementation is the wrong one. For everything else, the API reference is enough.
+Each skill covers a task where the approach that seems correct causes a problem, such as adding contacts without their consent. For everything else, the API reference is enough.
 
 ## Skills
 

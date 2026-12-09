@@ -4,7 +4,7 @@ This file is fallback guidance for agents that don't load Agent Skills. If your 
 
 ## When You're Integrating with the Mailchimp Marketing API
 
-Before you write code for one of the tasks below, fetch the matching skill and follow it. Each one covers a case where the obvious implementation is the wrong one.
+Before you write code for one of the tasks below, fetch the matching skill and follow it. Each one covers a case where the approach that seems correct causes a problem, such as adding contacts without their consent.
 
 <!-- skills:mailchimp-marketing:start -->
 _No skills are published from this repository yet._
