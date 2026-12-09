@@ -22,5 +22,6 @@
     "automations",
     "ecommerce"
   ],
+  "logo": "assets/app-icon-512x512.png",
   "skills": "./plugins/mailchimp-marketing/skills"
 }

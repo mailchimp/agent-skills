@@ -30,8 +30,12 @@ Write every `SKILL.md` to the [Agent Skills spec](https://agentskills.io/specifi
 - `description` says when to activate, in terms of the task the developer is
   doing. Keep it under 1,024 characters.
 - Keep the body short. Link out for detail rather than inlining it.
-- Use absolute `https://` links only. Relative links break when the skill
-  is served from the docs site or copied into a project.
+- Put longer material in a `references/` folder inside the skill and link
+  to it by relative path, for example `[error codes](references/errors.md)`.
+  The agent reads those files only when it needs them.
+- Every other link is an absolute `https://` URL. A skill folder is copied
+  as a unit into projects and onto the docs site, so a relative link that
+  leaves the folder breaks.
 
 Skills in `api-design` are for a general audience. They don't mention
 Mailchimp integration tasks, and the plugin bundles no MCP server.
@@ -57,10 +61,12 @@ Skill names are unique across the whole repository.
 | A plugin's name, version, or description | `plugins/<plugin>/plugin.json` | run `sync_manifests.py` |
 | A plugin's MCP servers | `plugins/<plugin>/mcp.json` | run `sync_manifests.py` |
 | The marketplace name, owner, or plugin list | `repo.config.json` | run `sync_manifests.py` |
+| The logo | `assets/` (see [assets/README.md](assets/README.md)) and `logo` in `repo.config.json` | run `sync_manifests.py` |
 
 Don't edit the generated files by hand: the three `marketplace.json`
 catalogs, every file under a `.claude-plugin/`, `.cursor-plugin/` or
-`.antigravity-plugin/` directory, and every `mcp_config.json`. CI fails if
+`.antigravity-plugin/` directory, every `mcp_config.json`, and each
+plugin's `assets/logo.png`. CI fails if
 they drift from their sources.
 
 Renaming the marketplace or repository also means updating the install

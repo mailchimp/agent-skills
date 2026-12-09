@@ -118,15 +118,33 @@ class TestSkillChecks(RepoCopy):
         self.add_skill("mailchimp-marketing", "do-a-thing", "# No frontmatter\n")
         self.assertFails("missing YAML frontmatter")
 
-    def test_relative_link_rejected(self):
+    def test_link_leaving_the_skill_folder_rejected(self):
         text = GOOD_SKILL.format(name="do-a-thing") + "\nSee [more](../other/SKILL.md).\n"
         self.add_skill("mailchimp-marketing", "do-a-thing", text)
-        self.assertFails("relative link")
+        self.assertFails("leaves the skill folder")
+
+    def test_link_to_file_in_skill_folder_allowed(self):
+        text = GOOD_SKILL.format(name="do-a-thing") + "\nSee [errors](references/errors.md#codes).\n"
+        sdir = self.add_skill("mailchimp-marketing", "do-a-thing", text)
+        (sdir / "references").mkdir()
+        (sdir / "references" / "errors.md").write_text("# Errors\n\nBack to [the skill](../SKILL.md).\n")
+        self.assertEqual(self.validate().returncode, 0)
+
+    def test_link_to_missing_file_rejected(self):
+        text = GOOD_SKILL.format(name="do-a-thing") + "\nSee [errors](references/errors.md).\n"
+        self.add_skill("mailchimp-marketing", "do-a-thing", text)
+        self.assertFails("does not exist")
+
+    def test_link_from_reference_file_leaving_skill_rejected(self):
+        sdir = self.add_skill("mailchimp-marketing", "do-a-thing")
+        (sdir / "references").mkdir()
+        (sdir / "references" / "errors.md").write_text("See [x](../../other/SKILL.md).\n")
+        self.assertFails("leaves the skill folder")
 
     def test_root_relative_link_rejected(self):
         text = GOOD_SKILL.format(name="do-a-thing") + "\nSee [more](/developer/marketing/).\n"
         self.add_skill("mailchimp-marketing", "do-a-thing", text)
-        self.assertFails("relative link")
+        self.assertFails("root-relative link")
 
     def test_links_inside_code_are_ignored(self):
         text = GOOD_SKILL.format(name="do-a-thing") + "\n```md\n[x](./relative.md)\n```\n"
@@ -153,6 +171,13 @@ class TestManifestChecks(RepoCopy):
         self.edit_json("plugins/api-design/plugin.json", lambda m: m.update(version="9.9.9"))
         self.assertEqual(self.run_script("sync_manifests.py", "--check").returncode, 1)
         self.assertFails("out of date with its source")
+
+    def test_plugin_logo_copy_must_match_source(self):
+        (self.root / "plugins" / "api-design" / "assets" / "logo.png").write_bytes(b"not the logo")
+        self.assertEqual(self.run_script("sync_manifests.py", "--check").returncode, 1)
+        self.assertFails("run scripts/sync_manifests.py")
+        self.assertEqual(self.run_script("sync_manifests.py").returncode, 0)
+        self.assertEqual(self.validate().returncode, 0)
 
     def test_sync_propagates_version_everywhere(self):
         self.edit_json("plugins/api-design/plugin.json", lambda m: m.update(version="9.9.9"))

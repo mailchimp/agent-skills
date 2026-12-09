@@ -21,5 +21,6 @@
     "campaigns",
     "automations",
     "ecommerce"
-  ]
+  ],
+  "logo": "assets/logo.png"
 }

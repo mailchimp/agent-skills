@@ -167,16 +167,19 @@ lists each skill with a URL the agent can fetch when it needs one.
 plugins/<plugin>/plugin.json            Agent Plugins 1.0 manifest (source of truth)
 plugins/<plugin>/mcp.json               MCP servers, if the plugin bundles any
 plugins/<plugin>/skills/<skill>/SKILL.md
+plugins/<plugin>/skills/<skill>/references/  Longer material a skill links to (optional)
 plugins/<plugin>/evals/                 Behaviour evals for the plugin's skills
 plugins/<plugin>/.claude-plugin/        Claude Code manifest (generated)
 plugins/<plugin>/.cursor-plugin/        Cursor manifest (generated)
 plugins/<plugin>/.antigravity-plugin/   Antigravity manifest (generated)
 plugins/<plugin>/mcp_config.json        Antigravity MCP servers (generated)
+plugins/<plugin>/assets/logo.png        Copy of the logo for Antigravity (generated)
 .claude-plugin/marketplace.json         Claude Code and Copilot catalog (generated)
 .agents/plugins/marketplace.json        Codex catalog (generated)
 .cursor-plugin/marketplace.json         Cursor catalog (generated)
 .antigravity-plugin/, mcp_config.json   Antigravity plugin for URL installs (generated)
-repo.config.json                        Marketplace name, owner, plugin list
+assets/                                 Logo source and exported PNGs
+repo.config.json                        Marketplace name, owner, plugin list, logo
 scripts/                                Sync and validation tooling
 tests/                                  Tests for the tooling; see tests/README.md
 ```

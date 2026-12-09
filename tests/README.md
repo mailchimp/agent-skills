@@ -75,13 +75,12 @@ Evals run in a temporary directory with `Bash`, `Write`, `Edit`, and web
 access removed unless a case grants them. Don't write a case that needs a
 Mailchimp account or API key: nothing here should call the live API.
 
-### In continuous integration
+### Not in continuous integration
 
-[`.github/workflows/evals.yml`](../.github/workflows/evals.yml) is a draft.
-It runs only when started by hand, and needs an `ANTHROPIC_API_KEY`
-repository secret that has not been created. Evals don't run on pull
-requests: they cost money, they take minutes, and a pull request from a fork
-can't read the secret anyway.
+Evals run on your machine only. They make model calls, which cost money and
+take minutes, so no workflow runs them. Run them before you open a pull
+request that adds or changes a skill, and say in the pull request what the
+result was.
 
 Results are written to `plugins/<plugin>/evals/results/`, which is ignored
 by git.

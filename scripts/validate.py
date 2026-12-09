@@ -10,8 +10,9 @@ Checks:
      Agent Skills spec, and `name` matches its directory.
   4. Skill inventory: every skill on disk is listed in its plugin's README,
      and every skill a README or manifest lists exists on disk.
-  5. Skill files contain no relative links. Links must be absolute https
-     URLs.
+  5. Links in skill files are absolute https URLs, or relative paths to a
+     file that exists inside the same skill folder (references/, scripts/,
+     assets/).
   6. MCP config: valid Agent Plugins mcp.json; only plugins allowed to bundle
      an MCP server do.
   7. `claude plugin validate .` passes, when the Claude Code CLI is installed.
@@ -30,11 +31,13 @@ import re
 import shutil
 import subprocess
 import sys
+from urllib.parse import unquote
 
 from _lib import (
     AGENT_PLUGINS_MCP_SCHEMA,
     AGENT_PLUGINS_SCHEMA,
     ROOT,
+    expected_copies,
     expected_files,
     load_config,
     load_json,
@@ -56,6 +59,7 @@ MCP_ALLOWED = {"mailchimp-marketing"}
 INLINE_LINK = re.compile(r"!?\[[^\]]*\]\(\s*<?([^)\s>]+)>?(?:\s+\"[^\"]*\")?\s*\)")
 REF_LINK = re.compile(r"^\s{0,3}\[[^\]]+\]:\s*<?(\S+?)>?(?:\s|$)", re.M)
 HTML_LINK = re.compile(r"""(?:href|src)\s*=\s*["']([^"']+)["']""", re.I)
+SCHEME = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]*:")
 FENCE = re.compile(r"^(```|~~~).*?^\1[^\n]*$", re.M | re.S)
 INLINE_CODE = re.compile(r"`[^`\n]*`")
 
@@ -119,20 +123,42 @@ def check_generated() -> None:
             err(path, "missing generated manifest; run scripts/sync_manifests.py")
         elif path.read_text(encoding="utf-8") != text:
             err(path, "out of date with its source; run scripts/sync_manifests.py")
+    for path, source in expected_copies().items():
+        if not source.is_file():
+            err(source, "logo named in repo.config.json does not exist")
+        elif not path.exists():
+            err(path, "missing generated copy of the logo; run scripts/sync_manifests.py")
+        elif path.read_bytes() != source.read_bytes():
+            err(path, f"differs from {source.relative_to(ROOT)}; run scripts/sync_manifests.py")
 
 
-def check_links(path, body: str) -> None:
+def check_links(path, body: str, skill_dir) -> None:
+    """Links are absolute https URLs, or point at a file in the same skill.
+
+    A skill folder is copied as a unit (into a project, onto the docs site),
+    so a relative link is safe only while it stays inside that folder.
+    """
     text = INLINE_CODE.sub("", FENCE.sub("", body))
     targets = INLINE_LINK.findall(text) + REF_LINK.findall(text) + HTML_LINK.findall(text)
+    root = skill_dir.resolve()
     for target in targets:
-        if target.startswith("https://"):
+        if target.startswith("https://") or target.startswith("#"):
             continue
         if target.startswith("mailto:"):
             err(path, f"email links are not allowed in skills: {target}")
         elif target.startswith("http://"):
             err(path, f"link must use https: {target}")
+        elif SCHEME.match(target):
+            err(path, f"link must be https or a path inside the skill folder: {target}")
+        elif target.startswith("/"):
+            err(path, f"root-relative link; use an absolute https:// URL: {target}")
         else:
-            err(path, f"relative link; use an absolute https:// URL: {target}")
+            rel = unquote(target.split("#", 1)[0].split("?", 1)[0])
+            dest = (path.parent / rel).resolve()
+            if dest != root and root not in dest.parents:
+                err(path, f"relative link leaves the skill folder; use an absolute https:// URL: {target}")
+            elif not dest.is_file():
+                err(path, f"relative link points at a file that does not exist: {target}")
 
 
 def check_skills() -> None:
@@ -180,7 +206,7 @@ def check_skills() -> None:
 
             for md in sorted(sdir.rglob("*.md")):
                 text = md.read_text(encoding="utf-8")
-                check_links(md, parse_frontmatter(text)[1] if md == skill_md else text)
+                check_links(md, parse_frontmatter(text)[1] if md == skill_md else text, sdir)
 
         # Eval cases are directories under evals/ named after the skill they
         # exercise: <skill-name> or <skill-name>-<what-it-checks>.

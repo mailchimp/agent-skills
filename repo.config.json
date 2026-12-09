@@ -23,5 +23,6 @@
   ],
   "antigravity": {
     "rootPlugin": "mailchimp-marketing"
-  }
+  },
+  "logo": "assets/app-icon-512x512.png"
 }

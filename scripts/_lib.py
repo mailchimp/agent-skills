@@ -15,6 +15,8 @@ CONFIG_PATH = ROOT / "repo.config.json"
 AGENT_PLUGINS_SCHEMA = "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json"
 AGENT_PLUGINS_MCP_SCHEMA = "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json"
 ANTIGRAVITY_SCHEMA = "https://antigravity.google/schemas/v1/plugin.json"
+# Where each plugin keeps its generated copy of the logo, relative to the plugin.
+PLUGIN_LOGO = "assets/logo.png"
 
 
 def load_json(path: Path):
@@ -111,6 +113,8 @@ def expected_files() -> dict[Path, str]:
         antigravity = {"$schema": ANTIGRAVITY_SCHEMA, "name": common["name"],
                        "displayName": entry["displayName"]}
         antigravity.update({k: v for k, v in common.items() if k != "name"})
+        # Antigravity wants a logo path inside the plugin; see expected_copies().
+        antigravity["logo"] = PLUGIN_LOGO
         files[pdir / ".antigravity-plugin" / "plugin.json"] = dump_json(antigravity)
         if mcp_path.exists():
             files[pdir / "mcp_config.json"] = dump_json(
@@ -122,6 +126,7 @@ def expected_files() -> dict[Path, str]:
         if name == cfg["antigravity"]["rootPlugin"]:
             root_plugin = dict(antigravity)
             root_plugin["skills"] = f"{source}/skills"
+            root_plugin["logo"] = cfg["logo"]
             files[ROOT / ".antigravity-plugin" / "plugin.json"] = dump_json(root_plugin)
             if mcp_path.exists():
                 files[ROOT / "mcp_config.json"] = files[pdir / "mcp_config.json"]
@@ -165,6 +170,17 @@ def expected_files() -> dict[Path, str]:
         }
     )
     return files
+
+
+def expected_copies() -> dict[Path, Path]:
+    """Generated binary files, keyed by destination, with the file to copy.
+
+    The logo lives once in assets/. Antigravity only accepts a logo path
+    inside the plugin, so each plugin gets its own copy.
+    """
+    cfg = load_config()
+    logo = ROOT / cfg["logo"]
+    return {PLUGINS_DIR / e["name"] / PLUGIN_LOGO: logo for e in cfg["plugins"]}
 
 
 # --- SKILL.md frontmatter -------------------------------------------------

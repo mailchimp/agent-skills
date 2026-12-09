@@ -16,5 +16,6 @@
     "rest",
     "openapi",
     "http"
-  ]
+  ],
+  "logo": "assets/logo.png"
 }
