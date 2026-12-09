@@ -72,6 +72,24 @@ they drift from their sources.
 Renaming the marketplace or repository also means updating the install
 commands in `README.md`, which are plain text.
 
+## GitHub Actions
+
+Every action a workflow uses is pinned to a full commit SHA, with the
+version in a comment:
+
+```yaml
+- uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+```
+
+The repository rejects workflows that use a tag such as `@v7`, and so does
+`validate.py`. After adding or updating an action, run
+[pinact](https://github.com/suzuki-shunsuke/pinact):
+
+```bash
+pinact run        # pin to the SHA of the version already written
+pinact run -u     # update to the latest release, then pin
+```
+
 ## Versioning
 
 Each plugin has one version, in `plugins/<plugin>/plugin.json`, using

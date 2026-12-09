@@ -15,7 +15,8 @@ Checks:
      assets/).
   6. MCP config: valid Agent Plugins mcp.json; only plugins allowed to bundle
      an MCP server do.
-  7. `claude plugin validate .` passes, when the Claude Code CLI is installed.
+  7. Every GitHub Action a workflow uses is pinned to a full commit SHA.
+  8. `claude plugin validate .` passes, when the Claude Code CLI is installed.
 
 Also warns (without failing) about skills that have no eval case in
 plugins/<plugin>/evals/.
@@ -60,6 +61,8 @@ INLINE_LINK = re.compile(r"!?\[[^\]]*\]\(\s*<?([^)\s>]+)>?(?:\s+\"[^\"]*\")?\s*\
 REF_LINK = re.compile(r"^\s{0,3}\[[^\]]+\]:\s*<?(\S+?)>?(?:\s|$)", re.M)
 HTML_LINK = re.compile(r"""(?:href|src)\s*=\s*["']([^"']+)["']""", re.I)
 SCHEME = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]*:")
+USES = re.compile(r"^\s*(?:-\s*)?uses:\s*[\"']?([^\s\"'#]+)", re.M)
+PINNED = re.compile(r"@[0-9a-f]{40}$")
 FENCE = re.compile(r"^(```|~~~).*?^\1[^\n]*$", re.M | re.S)
 INLINE_CODE = re.compile(r"`[^`\n]*`")
 
@@ -268,12 +271,31 @@ def check_claude_cli() -> None:
         print("claude plugin validate .: " + (output.splitlines()[-1] if output else "passed"))
 
 
+def check_workflows() -> None:
+    """The repository requires actions to be pinned to a full commit SHA.
+
+    A tag such as v4 can be moved to different code; a commit SHA cannot.
+    Pin with `pinact run`, which also writes the version as a comment.
+    """
+    workflows = ROOT / ".github" / "workflows"
+    if not workflows.is_dir():
+        return
+    for path in sorted(list(workflows.glob("*.yml")) + list(workflows.glob("*.yaml"))):
+        for ref in USES.findall(path.read_text(encoding="utf-8")):
+            # Actions in this repository and Docker images are not version tags.
+            if ref.startswith("./") or ref.startswith("docker://"):
+                continue
+            if not PINNED.search(ref):
+                err(path, f"action is not pinned to a full commit SHA: {ref} (run `pinact run`)")
+
+
 def main() -> int:
     check_plugins()
     if not errors:
         check_generated()
     check_skills()
     check_mcp()
+    check_workflows()
     if "--no-claude" not in sys.argv[1:]:
         check_claude_cli()
 

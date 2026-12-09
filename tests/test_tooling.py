@@ -166,6 +166,28 @@ class TestSkillChecks(RepoCopy):
         self.assertFails("is also used in plugin")
 
 
+class TestWorkflowChecks(RepoCopy):
+    def write_workflow(self, uses: str) -> None:
+        wdir = self.root / ".github" / "workflows"
+        wdir.mkdir(parents=True, exist_ok=True)
+        (wdir / "extra.yml").write_text(
+            f"on: push\njobs:\n  a:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: {uses}\n"
+        )
+
+    def test_action_pinned_to_tag_rejected(self):
+        self.write_workflow("actions/checkout@v4")
+        self.assertFails("not pinned to a full commit SHA")
+
+    def test_action_pinned_to_short_sha_rejected(self):
+        self.write_workflow("actions/checkout@3d3c42e")
+        self.assertFails("not pinned to a full commit SHA")
+
+    def test_action_pinned_to_full_sha_allowed(self):
+        self.write_workflow("actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1")
+        self.write_workflow("./.github/actions/local")
+        self.assertEqual(self.validate().returncode, 0)
+
+
 class TestManifestChecks(RepoCopy):
     def test_version_change_without_sync_is_stale(self):
         self.edit_json("plugins/api-design/plugin.json", lambda m: m.update(version="9.9.9"))
