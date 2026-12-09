@@ -1,0 +1,21 @@
+{
+  "marketplace": {
+    "name": "mailchimp-agent-skills",
+    "displayName": "Mailchimp Agent Skills",
+    "description": "Agent skills and plugins from Mailchimp: Marketing API integration skills and RESTful API design skills."
+  },
+  "repository": "mailchimp/mailchimp-agent-skills",
+  "owner": {
+    "name": "Mailchimp",
+    "url": "https://mailchimp.com/developer/"
+  },
+  "plugins": [
+    { "name": "mailchimp-marketing", "codexCategory": "Coding" },
+    { "name": "api-design", "codexCategory": "Coding" }
+  ],
+  "geminiExtension": {
+    "versionFrom": "mailchimp-marketing",
+    "contextFileName": "AGENTS.md",
+    "mcpFrom": "mailchimp-marketing"
+  }
+}

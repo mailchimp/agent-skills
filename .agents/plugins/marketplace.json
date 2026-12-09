@@ -1,0 +1,32 @@
+{
+  "name": "mailchimp-agent-skills",
+  "interface": {
+    "displayName": "Mailchimp Agent Skills"
+  },
+  "plugins": [
+    {
+      "name": "mailchimp-marketing",
+      "source": {
+        "source": "local",
+        "path": "./plugins/mailchimp-marketing"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Coding"
+    },
+    {
+      "name": "api-design",
+      "source": {
+        "source": "local",
+        "path": "./plugins/api-design"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Coding"
+    }
+  ]
+}

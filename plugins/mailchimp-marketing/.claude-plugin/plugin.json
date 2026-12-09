@@ -1,0 +1,18 @@
+{
+  "name": "mailchimp-marketing",
+  "version": "0.1.0",
+  "description": "Skills for building Mailchimp Marketing API integrations: consent, OAuth 2, webhooks, and bulk jobs. Bundles the Mailchimp developer docs MCP server.",
+  "author": {
+    "name": "Mailchimp",
+    "url": "https://mailchimp.com/developer/"
+  },
+  "homepage": "https://mailchimp.com/developer/marketing/build/ai-tools/agent-skills",
+  "keywords": [
+    "mailchimp",
+    "marketing-api",
+    "email",
+    "oauth",
+    "webhooks"
+  ],
+  "mcpServers": "./mcp.json"
+}

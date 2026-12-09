@@ -1,0 +1,73 @@
+# Contributing
+
+## Before you open a pull request
+
+```bash
+python3 scripts/sync_manifests.py
+```
+
+```bash
+python3 scripts/validate.py
+```
+
+Both need Python 3.10 or later and nothing else. If the Claude Code CLI is
+installed, `validate.py` also runs `claude plugin validate .`.
+
+## What makes a good skill
+
+A skill earns its place only where the right implementation isn't the
+obvious one. If an agent would get the task right from the reference docs
+alone, it doesn't need a skill.
+
+Write every `SKILL.md` to the [Agent Skills spec](https://agentskills.io/specification):
+
+- `name` matches the directory name: lowercase letters, digits, and single
+  hyphens, 64 characters at most.
+- `description` says when to activate, in terms of the task the developer is
+  doing. Keep it under 1,024 characters.
+- Keep the body short. Link out for detail rather than inlining it.
+- Use absolute `https://` links only. Link to Mailchimp docs as
+  `https://mailchimp.com/developer/...`. Relative links break when the skill
+  is served from the docs site or copied into a project.
+
+Skills in `api-design` are for a general audience. They don't mention
+Mailchimp integration tasks, and the plugin bundles no MCP server.
+
+This repository is public. Don't include internal system names, hostnames,
+unreleased features, or anything that isn't already publicly documented.
+
+## Adding a skill
+
+1. Create `plugins/<plugin>/skills/<skill-name>/SKILL.md`.
+2. List it in `plugins/<plugin>/README.md` with a link to
+   `skills/<skill-name>/SKILL.md`.
+3. Run the two commands above.
+
+Skill names are unique across the whole repository.
+
+## Sources of truth
+
+| To change | Edit | Then |
+| --- | --- | --- |
+| A plugin's name, version, or description | `plugins/<plugin>/plugin.json` | run `sync_manifests.py` |
+| A plugin's MCP servers | `plugins/<plugin>/mcp.json` | run `sync_manifests.py` |
+| The marketplace name, owner, or plugin list | `repo.config.json` | run `sync_manifests.py` |
+
+Don't edit the generated files by hand: the three `marketplace.json`
+catalogs, `gemini-extension.json`, and each plugin's
+`.claude-plugin/plugin.json`. CI fails if they drift from their sources.
+
+Renaming the marketplace or repository also means updating the install
+commands in `README.md`, which are plain text.
+
+## Versioning
+
+Each plugin has one version, in `plugins/<plugin>/plugin.json`, using
+[semantic versioning](https://semver.org/). Bump it whenever the plugin's
+skills change, so installed copies pick up the update.
+
+## The docs site copy
+
+The Marketing API skills are also served from
+`https://mailchimp.com/developer/.well-known/agent-skills/`. That copy is
+published from this repository. Make changes here, never there.
