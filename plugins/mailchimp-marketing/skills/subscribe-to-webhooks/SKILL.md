@@ -1,15 +1,15 @@
 ---
 name: subscribe-to-webhooks
-description: Use when building a Mailchimp webhook integration—creating a webhook through the API, verifying delivery signatures, or keeping an external database in sync with an audience—and you need the handler to survive duplicate deliveries and avoid echoing your own writes back at yourself.
+description: Use when building a Mailchimp webhook integration (creating a webhook through the API, verifying delivery signatures, or keeping an external database in sync with an audience) and you need the handler to survive duplicate deliveries and avoid echoing your own writes back at yourself.
 ---
 
-# Subscribe to webhooks
+# Subscribe to Webhooks
 
 Mailchimp webhooks are HMAC-signed, at-least-once deliveries of audience events. Three properties drive every decision below: the signing secret is returned once and never again, the same event can arrive more than once, and a handler that writes back to the audience can trigger itself.
 
 For verification code, the delivery timeout, and the 75-minute retry window, see [Webhooks](https://mailchimp.com/developer/marketing/api-concepts/webhooks). This skill covers the order you do things in.
 
-## Capture the signing secret on the create call
+## Capture the Signing Secret on the Create Call
 
 `signing_secret` comes back in the create response and is never retrievable again. Read it and store it in the same step that creates the webhook:
 
@@ -29,7 +29,7 @@ The response carries `id`, `signing_enabled`, and the plaintext `signing_secret`
 
 The `ListWebhooks` schema lists `signing_secret` on GET responses as well as on create, which makes re-fetching look possible. It is not populated there. If you lose the secret, the only recovery is `DELETE` the webhook and create a new one, which issues a new secret and changes nothing else.
 
-## Verify against the raw body
+## Verify against the Raw Body
 
 The signed string is `{timestamp}.{raw_body}`, keyed with the signing secret, hex-encoded, and delivered as `X-Mailchimp-Signature: t={timestamp},v1={hex}`. Reject a delivery whose timestamp is more than 5 minutes old, and compare with a timing-safe function. [Webhooks](https://mailchimp.com/developer/marketing/api-concepts/webhooks) has working implementations in four languages; do not reconstruct this from memory, because a near-miss verifies nothing and looks like a bad secret.
 
@@ -52,7 +52,7 @@ Parse the body only after the signature checks out. The same ordering rule appli
 
 Reject a delivery that arrives without the header. A webhook created before signing existed sends unsigned deliveries, and `signing_enabled` on the webhook tells you which kind you have. Treat a missing header as a failed verification rather than a reason to skip it, or an unsigned POST to a URL someone guessed becomes an accepted event.
 
-## Expect duplicates
+## Expect Duplicates
 
 Retries mean a handler can see the same event several times, and a delivery that times out at 10 seconds is retried even though it ran to completion. Make the write idempotent.
 
@@ -60,7 +60,7 @@ There is no delivery-ID header, so build the key from the payload. `type`, `data
 
 Return 200 as soon as the signature verifies and hand the work to a queue. Anything slower than 10 seconds guarantees the duplicates you are trying to handle.
 
-## Keep your handler from triggering itself
+## Keep Your Handler from Triggering Itself
 
 A handler that writes back to the audience causes the audience change that fires the webhook again. Set `sources.api` to `false` when the same integration both receives events and writes contacts:
 
@@ -70,17 +70,17 @@ A handler that writes back to the audience causes the audience change that fires
 | `admin` | Changes made in the Mailchimp web app | You want dashboard edits mirrored |
 | `api` | Changes made through the API, including your own | Another system writes and you must see it |
 
-With `sources.api` set to `false`, your writes stop coming back. If you need API-sourced events because a second system writes to the same audience, keep them on and make the handler skip events whose state already matches what you hold—a write that changes nothing sends nothing.
+With `sources.api` set to `false`, your writes stop coming back. If you need API-sourced events because a second system writes to the same audience, keep them on and make the handler skip events whose state already matches what you hold. A write that changes nothing sends nothing.
 
 Send all three values on every create call. The API does not document what an omitted `sources` resolves to, so leaving it out makes whether you loop a property of the default rather than of your code.
 
-## List webhooks or batch webhooks
+## List Webhooks or Batch Webhooks
 
 They answer different questions. `/3.0/lists/{list_id}/webhooks` reports audience events: subscribes, unsubscribes, profile updates, email changes. `/3.0/batch-webhooks` reports that a batch operation finished, and carries no audience data. If you submit batch jobs and also track contact changes, you need both.
 
 Creating a batch webhook validates the callback URL with a GET before accepting it, so that endpoint has to answer GET as well as POST. See [Batch operations](https://mailchimp.com/developer/marketing/api-concepts/batch-operations) for the rest.
 
-## Before you ship
+## Before You Ship
 
 - The secret is read from the create response and stored in the same step.
 - Signature verification runs on the raw bytes, before any body parsing.

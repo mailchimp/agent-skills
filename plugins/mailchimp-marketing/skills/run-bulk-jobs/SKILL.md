@@ -1,15 +1,15 @@
 ---
 name: run-bulk-jobs
-description: Use when a Mailchimp Marketing API job is too large for one request—importing or updating thousands of contacts, pulling bulk report data, or any loop that would run for minutes—and you need to pick between the bulk endpoints, poll a batch without becoming a rate-limit problem, and tell a partially failed job from a successful one.
+description: Use when a Mailchimp Marketing API job is too large for one request (importing or updating thousands of contacts, pulling bulk report data, or any loop that would run for minutes) and you need to pick between the bulk endpoints, poll a batch without becoming a rate-limit problem, and tell a partially failed job from a successful one.
 ---
 
-# Run a bulk job safely
+# Run a Bulk Job Safely
 
 Three things shape every large job on the Marketing API: calls time out at 120 seconds, you can hold only 10 connections open at once, and `POST /3.0/batches` is asynchronous, so its response tells you a job started rather than that it worked. [Rate limits and timeouts](https://mailchimp.com/developer/marketing/api-concepts/rate-limits-and-timeouts.md) and [Batch operations](https://mailchimp.com/developer/marketing/api-concepts/batch-operations.md) carry the numbers and the batch mechanism. This skill covers choosing the right endpoint, polling it, and reading the result.
 
 Two mistakes are common enough to name. One is adding workers to make a job go faster until the extra requests start returning `429`. The other is treating a batch as successful because it finished, when a finished batch can contain operations that all failed.
 
-## Pick the endpoint by shape, not by record count
+## Pick the Endpoint by Shape, Not by Record Count
 
 Record count is the wrong first question; it puts every large job on the batch endpoint. Ask what the operations look like instead.
 
@@ -33,7 +33,7 @@ Three different 500s appear in this area, and conflating them produces oddly sha
 
 None of them caps operations inside a single batch. The worked example in [Batch operations](https://mailchimp.com/developer/marketing/api-concepts/batch-operations.md) submits 1,000 in one call.
 
-## The limit counts open connections, not queued work
+## The Limit Counts Open Connections, Not Queued Work
 
 The 10-connection limit counts requests you are holding open at this instant, and it is per user rather than per API key or per client. Issuing a second key or splitting work across processes does not raise it, because those connections count against the same limit, and the eleventh gets a [429](https://mailchimp.com/developer/marketing/api-concepts/errors.md#error-glossary).
 
@@ -46,7 +46,7 @@ So the limit constrains a request loop, not the number of jobs you have running.
 
 Back off exponentially on `429` with jitter, and cap the retries. If you are hitting `429` often enough that the backoff runs regularly, send the job to the batch endpoint instead of enlarging the connection pool.
 
-## Build operations with the body as a string
+## Build Operations with the Body as a String
 
 Each entry in `operations` needs `method` and `path`; `operation_id` and `body` are optional and you want both. `path` is relative to `/3.0`, and `body` is a **string** holding the JSON payload, not a nested object:
 
@@ -63,7 +63,7 @@ Serializing the payload is a step people skip, because every other JSON API take
 
 Set `operation_id` to your own record's identifier. It is the only value that maps a result back to the row it came from, and operations are not guaranteed to run in order, so position tells you nothing.
 
-## Poll on a backoff, not a fixed interval
+## Poll on a Backoff, Not a Fixed Interval
 
 `POST /3.0/batches` returns a batch ID. Poll [`GET /3.0/batches/{batch_id}`](https://mailchimp.com/developer/marketing/api/batches/get.md) for `status`, which moves through `pending`, `preprocessing`, `started`, `finalizing`, and `finished`. Results are only available at `finished`.
 
@@ -71,7 +71,7 @@ Polling is the one part of a batch job that does consume your connections, and a
 
 Polling suits a one-off run someone is watching. For a scheduled or recurring job, create a [batch webhook](https://mailchimp.com/developer/marketing/api/batch-webhooks/create.md) and let Mailchimp tell you the batch finished. Two constraints come with them: the callback URL is validated with a GET before the webhook is accepted, so the endpoint has to answer GET as well as POST, and pending batch webhook events throttle new batch creation, which surfaces as a `429` on submit rather than on the webhook. The `subscribe-to-webhooks` skill covers handler-side verification and idempotency.
 
-## A finished batch is not a successful batch
+## A Finished Batch Is Not a Successful Batch
 
 `status: "finished"` means Mailchimp ran every operation, not that any of them worked, and `finished_operations` counts operations that returned an error. So the obvious completeness check passes on a job that half-failed:
 
@@ -95,7 +95,7 @@ Read `errored_operations` instead. Treat the job as successful only when the sta
 
 Two things about that archive are easy to get wrong. `response` is a JSON string that needs a second parse, not a nested object. And there is one file per operation only until an operation returns paged data, at which point its responses split across several files, so walk every file in the archive rather than assuming a fixed layout.
 
-## Retry the failed subset, not the batch
+## Retry the Failed Subset, Not the Batch
 
 Resubmitting the whole batch re-runs every operation that already succeeded. Build the retry from the `operation_id`s that failed, and split them by `status_code` first, because the causes are not alike:
 
@@ -112,7 +112,7 @@ If a `429` response carries a `Retry-After` header, wait for the interval it giv
 
 Keep the archive, or a digest of it, after the job. Once the batch ages out you lose the only per-operation record of what happened.
 
-## Before you ship
+## Before You Ship
 
 - Endpoint chosen for the job's shape, not the record count alone.
 - Open connections stay well under 10 at a time, counting polls; submitted batches do not count. Backoff on `429` branches on status code rather than response body, and honors `Retry-After` when the response carries it.
