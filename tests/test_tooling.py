@@ -262,5 +262,41 @@ class TestHelpers(unittest.TestCase):
             antigravity_mcp_config({"mcpServers": {"x": {"type": "sse", "url": "https://e.com"}}})
 
 
+class TestGuardHook(RepoCopy):
+    def guard(self, tool_input: dict, **event) -> subprocess.CompletedProcess:
+        env = dict(os.environ, SKILLS_REPO_ROOT=str(self.root))
+        payload = json.dumps({"tool_name": "Edit", "tool_input": tool_input, **event})
+        return subprocess.run(
+            [sys.executable, str(REPO / "scripts" / "guard_generated_files.py")],
+            input=payload, env=env, capture_output=True, text=True,
+        )
+
+    def test_edit_to_generated_file_is_denied(self):
+        result = self.guard({"file_path": str(self.root / ".claude-plugin" / "marketplace.json")})
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("sync_manifests.py", result.stderr)
+        self.assertEqual(
+            json.loads(result.stdout)["hookSpecificOutput"]["permissionDecision"], "deny"
+        )
+
+    def test_relative_path_is_resolved_against_cwd(self):
+        result = self.guard(
+            {"file_path": "plugins/mailchimp-marketing/.cursor-plugin/plugin.json"},
+            cwd=str(self.root),
+        )
+        self.assertEqual(result.returncode, 2)
+
+    def test_generated_logo_copy_is_denied(self):
+        result = self.guard({"file_path": str(self.root / "plugins" / "mailchimp-marketing" / "assets" / "logo.png")})
+        self.assertEqual(result.returncode, 2)
+
+    def test_edit_to_source_is_allowed(self):
+        result = self.guard({"file_path": str(self.root / "plugins" / "mailchimp-marketing" / "plugin.json")})
+        self.assertEqual(result.returncode, 0)
+
+    def test_event_without_a_path_is_allowed(self):
+        self.assertEqual(self.guard({"command": "ls"}).returncode, 0)
+
+
 if __name__ == "__main__":
     unittest.main()

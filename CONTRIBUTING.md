@@ -54,6 +54,7 @@ Agents working in this repository follow the rules in [`.agents/rules/`](.agents
 | [`comments`](.agents/rules/comments.md) | Keeping code and configuration comments brief |
 | [`spelling-and-style`](.agents/rules/spelling-and-style.md) | American spelling and MLA style: heading capitalization, punctuation, numbers, titles |
 | [`markdown-formatting`](.agents/rules/markdown-formatting.md) | One line per paragraph, heading levels, bullets |
+| [`generated-files`](.agents/rules/generated-files.md) | Edit the sources of generated manifests, catalogs, and logos, then run `sync_manifests.py` |
 
 The rules apply to people too. Follow them when you write skills, docs, comments, commit messages, and pull request descriptions.
 
@@ -74,7 +75,7 @@ Keep contributor guidance out of the root `AGENTS.md`, apart from its short cont
 | The marketplace name, owner, or plugin list | `repo.config.json` | run `sync_manifests.py` |
 | The logo | `assets/` (see [assets/README.md](assets/README.md)) and `logo` in `repo.config.json` | run `sync_manifests.py` |
 
-Don't edit the generated files by hand: the three `marketplace.json` catalogs, every file under a `.claude-plugin/`, `.cursor-plugin/`, or `.antigravity-plugin/` directory, every `mcp_config.json`, and each plugin's `assets/logo.png`. CI fails if they drift from their sources.
+Don't edit the generated files by hand: the three `marketplace.json` catalogs, every file under a `.claude-plugin/`, `.cursor-plugin/`, or `.antigravity-plugin/` directory, every `mcp_config.json`, and each plugin's `assets/logo.png`. CI fails if they drift from their sources. In Claude Code and Grok Build, a `PreToolUse` hook in `.claude/settings.json` (`scripts/guard_generated_files.py`) also blocks agent edits to these files.
 
 Renaming the marketplace or repository also means updating the install commands in `README.md`, which are plain text.
 
