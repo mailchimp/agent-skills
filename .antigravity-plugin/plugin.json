@@ -3,7 +3,7 @@
   "name": "mailchimp-marketing",
   "displayName": "Mailchimp Marketing API",
   "version": "0.1.0",
-  "description": "Build on the Mailchimp Marketing API, which lets you manage audiences and send email and SMS from code instead of from the Mailchimp app. For integrations that connect to your users' Mailchimp accounts, agencies running Mailchimp for clients, and automating your own marketing.",
+  "description": "Use the Mailchimp Marketing API to sync customer and ecommerce data with Mailchimp and to automate campaigns. Typical uses are integrations that connect to your users' Mailchimp accounts, agencies that run Mailchimp for clients, and automation of your own marketing.",
   "author": {
     "name": "Mailchimp",
     "url": "https://mailchimp.com/developer/"
