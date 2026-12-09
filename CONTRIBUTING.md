@@ -110,6 +110,12 @@ The Marketing API skills are also served from `https://mailchimp.com/developer/.
 python3 scripts/build_docs_skills.py /tmp/agent-skills
 ```
 
+Each index entry carries a SHA-256 digest of the file it points at, and installers refuse a skill whose digest doesn't match. The script writes the files and their digests in one run, so they agree. To confirm that an existing copy still matches this repository, for example in the docs site's own checks:
+
+```bash
+python3 scripts/build_docs_skills.py --check /path/to/.well-known/agent-skills
+```
+
 `docsSite` in `repo.config.json` names the plugins to publish and the prefix for each `url` in the index. An empty prefix gives URLs relative to `index.json`.
 
 The `sync-docs-site` workflow is a draft. On a release it builds the copy and opens a pull request against the docs site repository. It stays off until a maintainer sets these in the repository settings:

@@ -288,6 +288,23 @@ class TestDocsSiteBuild(RepoCopy):
         self.assertNotIn("plain-skill", second)
         self.assertFalse((self.out / "plain-skill").exists())
 
+    def test_check_passes_on_a_fresh_build_and_catches_drift(self):
+        self.build()
+        check = lambda: self.run_script("build_docs_skills.py", "--check", str(self.out))
+        self.assertEqual(check().returncode, 0, check().stdout)
+        # A published file edited by hand no longer matches its digest.
+        with open(self.out / "plain-skill" / "SKILL.md", "a") as fh:
+            fh.write("edited on the docs site\n")
+        self.assertIn("differs: plain-skill/SKILL.md", check().stdout)
+        self.build()
+        # A skill changed here without rebuilding leaves a stale index.
+        with open(self.root / "plugins/mailchimp-marketing/skills/plain-skill/SKILL.md", "a") as fh:
+            fh.write("changed in this repository\n")
+        result = check()
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("differs: index.json", result.stdout)
+        self.assertIn("differs: plain-skill/SKILL.md", result.stdout)
+
     def test_url_prefix_from_config(self):
         self.edit_json("repo.config.json", lambda c: c["docsSite"].update(urlPrefix="/.well-known/agent-skills/"))
         self.assertEqual(self.build()["plain-skill"]["url"], "/.well-known/agent-skills/plain-skill/SKILL.md")
