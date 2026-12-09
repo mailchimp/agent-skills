@@ -2,8 +2,6 @@
 
 Agent skills and plugins from Mailchimp, for AI coding agents.
 
-> **Status: pre-release.** This repository isn't published yet, so the install commands below don't work until it is.
-
 | Plugin | What it's for |
 | --- | --- |
 | [`mailchimp-marketing`](plugins/mailchimp-marketing) | Building integrations with the Mailchimp Marketing API. Bundles the Mailchimp developer docs MCP server, which searches the public docs and needs no Mailchimp credential. |

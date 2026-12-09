@@ -1,7 +1,7 @@
 name: Sync skills to the docs site
 
-# Draft. It does nothing until the DOCS_SYNC_ENABLED repository variable is
-# "true" and the variables and secret below exist (see CONTRIBUTING.md).
+# Runs only when the DOCS_SYNC_ENABLED repository variable is "true". It needs
+# the variables and secret below (see CONTRIBUTING.md).
 on:
   release:
     types: [published]

@@ -118,7 +118,7 @@ python3 scripts/build_docs_skills.py --check /path/to/.well-known/agent-skills
 
 `docsSite` in `repo.config.json` names the plugins to publish and the prefix for each `url` in the index. An empty prefix gives URLs relative to `index.json`.
 
-The `sync-docs-site` workflow is a draft. On a release it builds the copy and opens a pull request against the docs site repository. It stays off until a maintainer sets these in the repository settings:
+On a release, the `sync-docs-site` workflow builds the copy and opens a pull request against the docs site repository. It runs only when these are set in the repository settings:
 
 | Setting | Kind | Value |
 | --- | --- | --- |
