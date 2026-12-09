@@ -183,6 +183,22 @@ def expected_copies() -> dict[Path, Path]:
     return {PLUGINS_DIR / e["name"] / PLUGIN_LOGO: logo for e in cfg["plugins"]}
 
 
+_SUMMARY_ROW = re.compile(
+    r"^\|\s*\[`?([a-z0-9-]+)`?\]\(skills/\1/SKILL\.md\)\s*\|\s*(.+?)\s*\|\s*$", re.M
+)
+
+
+def skill_summaries(plugin_dir: Path) -> dict[str, str]:
+    """Each skill's one-line summary, from the table in the plugin's README.
+
+    A row reads: | [`skill-name`](skills/skill-name/SKILL.md) | Summary. |
+    """
+    readme = plugin_dir / "README.md"
+    if not readme.exists():
+        return {}
+    return dict(_SUMMARY_ROW.findall(readme.read_text(encoding="utf-8")))
+
+
 # --- SKILL.md frontmatter -------------------------------------------------
 
 _KEY = re.compile(r"^([A-Za-z0-9_-]+):(?:[ \t]+(.*))?$")

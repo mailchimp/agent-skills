@@ -64,7 +64,8 @@ class RepoCopy(unittest.TestCase):
         (sdir / "SKILL.md").write_text(text if text is not None else GOOD_SKILL.format(name=name))
         if listed:
             readme = self.root / "plugins" / plugin / "README.md"
-            readme.write_text(readme.read_text() + f"\n- [{name}](skills/{name}/SKILL.md)\n")
+            row = f"| [`{name}`](skills/{name}/SKILL.md) | Summary of {name}. |\n"
+            readme.write_text(readme.read_text() + ("" if readme.read_text().rstrip().endswith("|") else "\n| Skill | Use it when |\n| --- | --- |\n") + row)
         return sdir
 
     def edit_json(self, rel: str, change) -> None:
@@ -156,6 +157,12 @@ class TestSkillChecks(RepoCopy):
     def test_skill_must_be_listed_in_plugin_readme(self):
         self.add_skill("mailchimp-marketing", "do-a-thing", listed=False)
         self.assertFails("on disk but not listed")
+
+    def test_docs_site_skill_needs_a_summary_row(self):
+        self.add_skill("mailchimp-marketing", "do-a-thing", listed=False)
+        readme = self.root / "plugins/mailchimp-marketing/README.md"
+        readme.write_text(readme.read_text() + "\n- [do-a-thing](skills/do-a-thing/SKILL.md)\n")
+        self.assertFails("skill 'do-a-thing' needs a table row with a summary")
 
     def test_listed_skill_must_exist(self):
         readme = self.root / "plugins/api-design/README.md"
@@ -304,6 +311,57 @@ class TestDocsSiteBuild(RepoCopy):
         self.assertEqual(result.returncode, 1)
         self.assertIn("differs: index.json", result.stdout)
         self.assertIn("differs: plain-skill/SKILL.md", result.stdout)
+
+    DOCS_YML = """title: Docs
+
+# A comment at the top level.
+page-actions:
+  options:
+    skills:
+      title: Install the skills
+      install-command: npx skills add https://example.com
+      skills:
+        - name: retired-skill
+          description: >-
+            A skill that no longer exists.
+          url: https://example.com/retired-skill/SKILL.md
+
+metadata:
+  skills: not this one
+"""
+
+    def test_docs_yml_skills_list_is_replaced_and_the_rest_kept(self):
+        yml = Path(self.tmp.name) / "docs.yml"
+        yml.write_text(self.DOCS_YML)
+        result = self.run_script("build_docs_skills.py", "--docs-yml", str(yml), str(self.out))
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        text = yml.read_text()
+        before, after = self.DOCS_YML.split("        - name: retired-skill")[0], "\nmetadata:\n  skills: not this one\n"
+        self.assertTrue(text.startswith(before))
+        self.assertTrue(text.endswith(after))
+        self.assertNotIn("retired-skill", text)
+        self.assertIn(
+            "        - name: plain-skill\n"
+            "          description: >-\n"
+            "            Summary of plain-skill.\n"
+            "          url: https://mailchimp.com/developer/.well-known/agent-skills/plain-skill/SKILL.md\n",
+            text,
+        )
+        self.assertNotIn("not-for-the-docs-site", text)
+        check = self.run_script("build_docs_skills.py", "--check", "--docs-yml", str(yml), str(self.out))
+        self.assertEqual(check.returncode, 0, check.stdout)
+        yml.write_text(self.DOCS_YML)
+        check = self.run_script("build_docs_skills.py", "--check", "--docs-yml", str(yml), str(self.out))
+        self.assertIn("differs: skills list in docs.yml", check.stdout)
+
+    def test_docs_yml_without_a_skills_list_is_left_alone(self):
+        yml = Path(self.tmp.name) / "docs.yml"
+        yml.write_text("title: Docs\npage-actions:\n  options: {}\n")
+        result = self.run_script("build_docs_skills.py", "--docs-yml", str(yml), str(self.out))
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("expected one skills list", result.stdout + result.stderr)
+        self.assertEqual(yml.read_text(), "title: Docs\npage-actions:\n  options: {}\n")
+        self.assertFalse(self.out.exists())
 
     def test_url_prefix_from_config(self):
         self.edit_json("repo.config.json", lambda c: c["docsSite"].update(urlPrefix="/.well-known/agent-skills/"))

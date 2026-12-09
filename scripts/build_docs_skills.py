@@ -13,27 +13,45 @@ A skill that is a single SKILL.md is indexed as `skill-md`. A skill with
 supporting files is indexed as `archive`, because an installer that fetches
 only SKILL.md would leave its relative links broken.
 
-The plugins to publish and the URL prefix come from `docsSite` in
-repo.config.json. The output directory is replaced, so nothing in it is kept.
+With --docs-yml, it also rewrites the list of skills that the docs site shows
+in its "Install the Mailchimp skills" page action: the `skills:` list inside
+`page-actions:` in the site's docs.yml. Each item gets the skill's name, its
+summary from the plugin README table, and its published URL. The rest of the
+file is left as it is.
+
+The plugins to publish, the URL prefix for the index, and the public base URL
+come from `docsSite` in repo.config.json. The output directory is replaced, so
+nothing in it is kept.
 
 Usage:
-  python3 scripts/build_docs_skills.py <output-dir>          write the copy
-  python3 scripts/build_docs_skills.py --check <output-dir>  exit 1 if the copy
-      differs from what the skills in this repository would produce
+  python3 scripts/build_docs_skills.py [--docs-yml <file>] <output-dir>
+      write the copy, and update docs.yml when it is given
+  python3 scripts/build_docs_skills.py --check [--docs-yml <file>] <output-dir>
+      exit 1 if either differs from what this repository would produce
 """
 
 from __future__ import annotations
 
+import argparse
 import gzip
 import hashlib
 import io
+import re
 import shutil
 import sys
 import tarfile
 import tempfile
+import textwrap
 from pathlib import Path
 
-from _lib import PLUGINS_DIR, dump_json, load_config, parse_frontmatter, skill_dirs
+from _lib import (
+    PLUGINS_DIR,
+    dump_json,
+    load_config,
+    parse_frontmatter,
+    skill_dirs,
+    skill_summaries,
+)
 
 INDEX_SCHEMA = "https://schemas.agentskills.io/discovery/0.2.0/schema.json"
 SKIP = {".DS_Store"}
@@ -118,7 +136,67 @@ def tree(root: Path) -> dict[str, bytes]:
     }
 
 
-def check(out: Path) -> int:
+def docs_yml_items(indent: str) -> list[str]:
+    """The page-action list items, one per published skill, as YAML lines."""
+    site = load_config()["docsSite"]
+    base = site["baseUrl"].rstrip("/")
+    lines = []
+    skills = []
+    for plugin in site["plugins"]:
+        summaries = skill_summaries(PLUGINS_DIR / plugin)
+        for sdir in skill_dirs(PLUGINS_DIR / plugin):
+            if sdir.name not in summaries:
+                raise SystemExit(
+                    f"skill '{sdir.name}' has no summary row in plugins/{plugin}/README.md"
+                )
+            skills.append((sdir.name, summaries[sdir.name]))
+    for name, summary in sorted(skills):
+        lines.append(f"{indent}- name: {name}")
+        lines.append(f"{indent}  description: >-")
+        lines += textwrap.wrap(
+            summary, width=80, initial_indent=indent + "    ",
+            subsequent_indent=indent + "    ", break_long_words=False, break_on_hyphens=False,
+        )
+        lines.append(f"{indent}  url: {base}/{name}/SKILL.md")
+    return lines
+
+
+def rewrite_docs_yml(text: str) -> str:
+    """Replace the skills list inside `page-actions:` and keep everything else.
+
+    The list is found by its position, because this script has no YAML parser:
+    a `skills:` key, nested under the top-level `page-actions:` key, whose next
+    line begins a list item.
+    """
+    lines = text.split("\n")
+    try:
+        start = lines.index("page-actions:")
+    except ValueError:
+        raise SystemExit("docs.yml has no top-level `page-actions:` key")
+    end = next(
+        (i for i in range(start + 1, len(lines)) if re.match(r"\S", lines[i]) and not lines[i].startswith("#")),
+        len(lines),
+    )
+    keys = [
+        i for i in range(start + 1, end - 1)
+        if re.fullmatch(r"\s+skills:\s*", lines[i]) and re.match(r"\s+- ", lines[i + 1])
+    ]
+    if len(keys) != 1:
+        raise SystemExit(f"expected one skills list under `page-actions:` in docs.yml, found {len(keys)}")
+    key = keys[0]
+    depth = len(lines[key]) - len(lines[key].lstrip())
+    stop = key + 1
+    while stop < len(lines) and (
+        not lines[stop].strip() or len(lines[stop]) - len(lines[stop].lstrip()) > depth
+    ):
+        stop += 1
+    # Blank lines after the list belong to whatever follows it.
+    while not lines[stop - 1].strip():
+        stop -= 1
+    return "\n".join(lines[: key + 1] + docs_yml_items(" " * (depth + 2)) + lines[stop:])
+
+
+def check(out: Path, docs_yml: Path | None) -> int:
     """Compare an existing copy, byte for byte, with a fresh build."""
     with tempfile.TemporaryDirectory() as tmp:
         build(Path(tmp) / "agent-skills")
@@ -128,26 +206,36 @@ def check(out: Path) -> int:
         + [f"unexpected: {name}" for name in sorted(have.keys() - want.keys())]
         + [f"differs: {name}" for name in sorted(want.keys() & have.keys()) if want[name] != have[name]]
     )
+    if docs_yml is not None:
+        current = docs_yml.read_text(encoding="utf-8")
+        if rewrite_docs_yml(current) != current:
+            problems.append(f"differs: skills list in {docs_yml.name}")
     for line in problems:
         print(line)
     if problems:
-        print(f"{out} is out of date. Rebuild it with scripts/build_docs_skills.py.")
+        print("The docs site copy is out of date. Rebuild it with scripts/build_docs_skills.py.")
         return 1
-    print(f"{out} matches the skills in this repository.")
+    print("The docs site copy matches the skills in this repository.")
     return 0
 
 
 def main() -> int:
-    args = [a for a in sys.argv[1:] if a != "--check"]
-    if len(args) != 1:
-        print("usage: build_docs_skills.py [--check] <output-dir>", file=sys.stderr)
-        return 2
-    out = Path(args[0]).resolve()
-    if "--check" in sys.argv[1:]:
-        return check(out)
+    parser = argparse.ArgumentParser(description="Build the docs site's copy of the skills.")
+    parser.add_argument("output_dir", type=Path)
+    parser.add_argument("--docs-yml", type=Path, help="the docs site's docs.yml, to update its skills list")
+    parser.add_argument("--check", action="store_true", help="compare instead of writing")
+    args = parser.parse_args()
+    out = args.output_dir.resolve()
+    if args.check:
+        return check(out, args.docs_yml)
+    # Fail on a docs.yml problem before replacing the output directory.
+    new_yml = rewrite_docs_yml(args.docs_yml.read_text(encoding="utf-8")) if args.docs_yml else None
     for entry in build(out):
         print(f"{entry['type']:9} {entry['name']}")
     print(f"Wrote {out}")
+    if new_yml is not None:
+        args.docs_yml.write_text(new_yml, encoding="utf-8")
+        print(f"Updated the skills list in {args.docs_yml}")
     return 0
 
 

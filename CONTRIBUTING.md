@@ -35,7 +35,7 @@ This repository is public. Don't include internal system names, hostnames, unrel
 ## Adding a Skill
 
 1. Create `plugins/<plugin>/skills/<skill-name>/SKILL.md`.
-2. List it in `plugins/<plugin>/README.md` with a link to `skills/<skill-name>/SKILL.md`.
+2. List it in the table in `plugins/<plugin>/README.md`, with a link to `skills/<skill-name>/SKILL.md` and a one-sentence summary.
 3. Add at least one eval case in `plugins/<plugin>/evals/`. See [tests/README.md](tests/README.md).
 4. Run the three commands above.
 
@@ -116,7 +116,7 @@ Each index entry carries a SHA-256 digest of the file it points at, and installe
 python3 scripts/build_docs_skills.py --check /path/to/.well-known/agent-skills
 ```
 
-`docsSite` in `repo.config.json` names the plugins to publish and the prefix for each `url` in the index. An empty prefix gives URLs relative to `index.json`.
+`docsSite` in `repo.config.json` names the plugins to publish, the prefix for each `url` in the index, and the public base URL of the copy. An empty prefix gives URLs relative to `index.json`.
 
 On a release, the `sync-docs-site` workflow builds the copy and opens a pull request against the docs site repository. It runs only when these are set in the repository settings:
 
@@ -125,6 +125,9 @@ On a release, the `sync-docs-site` workflow builds the copy and opens a pull req
 | `DOCS_SYNC_ENABLED` | Variable | `true` |
 | `DOCS_REPO` | Variable | The docs site repository, as `owner/name` |
 | `DOCS_SKILLS_PATH` | Variable | The folder in that repository served at `/.well-known/agent-skills/` |
+| `DOCS_YML_PATH` | Variable | The path in that repository to the `docs.yml` that lists the skills |
 | `DOCS_REPO_TOKEN` | Secret | A token that can push a branch and open a pull request in that repository |
 
-Docs pages that list the skills by name aren't generated. Update them in the pull request the workflow opens.
+The pull request also rewrites the list of skills in the docs site's `docs.yml`, which fills the "Install the Mailchimp skills" page action. Each item takes its description from the skill's row in the plugin README table, so every published skill needs a row there, and its URL from `baseUrl` under `docsSite`. To do the same by hand, pass `--docs-yml <file>` to `build_docs_skills.py`.
+
+Docs pages that describe the skills in prose aren't generated. Update them in the pull request the workflow opens.

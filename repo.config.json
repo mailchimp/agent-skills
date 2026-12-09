@@ -27,6 +27,7 @@
   "logo": "assets/app-icon-512x512.png",
   "docsSite": {
     "plugins": ["mailchimp-marketing"],
-    "urlPrefix": ""
+    "urlPrefix": "",
+    "baseUrl": "https://mailchimp.com/developer/.well-known/agent-skills/"
   }
 }

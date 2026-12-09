@@ -9,7 +9,8 @@ Checks:
   3. Every SKILL.md has valid `name` and `description` frontmatter per the
      Agent Skills spec, and `name` matches its directory.
   4. Skill inventory: every skill on disk is listed in its plugin's README,
-     and every skill a README or manifest lists exists on disk.
+     and every skill a README or manifest lists exists on disk. A skill
+     published to the docs site has a README table row with a summary.
   5. Links in skill files are absolute https URLs, or relative paths to a
      file that exists inside the same skill folder (references/, scripts/,
      assets/).
@@ -45,6 +46,7 @@ from _lib import (
     parse_frontmatter,
     plugin_dirs,
     skill_dirs,
+    skill_summaries,
 )
 
 # Agent Plugins 1.0 section 5.5.
@@ -218,6 +220,13 @@ def check_skills() -> None:
         for name in sorted(present):
             if not any(c == name or c.startswith(name + "-") for c in cases):
                 warnings.append(f"{pdir.relative_to(ROOT)}: skill '{name}' has no eval case in evals/")
+
+        # The docs site lists each published skill with its README summary.
+        if pdir.name in load_config().get("docsSite", {}).get("plugins", []):
+            summaries = skill_summaries(pdir)
+            for name in sorted((present & listed) - set(summaries)):
+                err(pdir / "README.md", f"skill '{name}' needs a table row with a summary: "
+                    f"| [`{name}`](skills/{name}/SKILL.md) | Summary. |")
 
         for name in sorted(present - listed):
             err(pdir / "README.md", f"skill '{name}' is on disk but not listed (link to skills/{name}/SKILL.md)")
