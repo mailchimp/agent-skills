@@ -103,3 +103,22 @@ Each plugin has one version, in `plugins/<plugin>/plugin.json`, using [semantic 
 ## The Docs Site Copy
 
 The Marketing API skills are also served from `https://mailchimp.com/developer/.well-known/agent-skills/`. That copy is published from this repository. Make changes here, never there.
+
+`scripts/build_docs_skills.py` builds that copy: each skill's folder and an `index.json` in the [Agent Skills discovery format](https://github.com/cloudflare/agent-skills-discovery-rfc), which is what `npx skills add https://mailchimp.com/developer` reads. A skill with a `references/` folder is also packed into `<skill-name>.tar.gz` and indexed as an archive, so installers fetch its files together.
+
+```bash
+python3 scripts/build_docs_skills.py /tmp/agent-skills
+```
+
+`docsSite` in `repo.config.json` names the plugins to publish and the prefix for each `url` in the index. An empty prefix gives URLs relative to `index.json`.
+
+The `sync-docs-site` workflow is a draft. On a release it builds the copy and opens a pull request against the docs site repository. It stays off until a maintainer sets these in the repository settings:
+
+| Setting | Kind | Value |
+| --- | --- | --- |
+| `DOCS_SYNC_ENABLED` | Variable | `true` |
+| `DOCS_REPO` | Variable | The docs site repository, as `owner/name` |
+| `DOCS_SKILLS_PATH` | Variable | The folder in that repository served at `/.well-known/agent-skills/` |
+| `DOCS_REPO_TOKEN` | Secret | A token that can push a branch and open a pull request in that repository |
+
+Docs pages that list the skills by name aren't generated. Update them in the pull request the workflow opens.

@@ -8,11 +8,13 @@ Run: python3 -m unittest discover -s tests -v
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import shutil
 import subprocess
 import sys
+import tarfile
 import tempfile
 import unittest
 from pathlib import Path
@@ -87,13 +89,13 @@ class TestRepository(RepoCopy):
         self.add_skill("mailchimp-marketing", "do-a-thing")
         result = self.validate()
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertIn("1 skills", result.stdout)
+        self.assertIn("5 skills", result.stdout)
 
     def test_skill_without_eval_case_warns_but_passes(self):
         self.add_skill("mailchimp-marketing", "do-a-thing")
         self.assertIn("skill 'do-a-thing' has no eval case", self.validate().stdout)
         (self.root / "plugins/mailchimp-marketing/evals/do-a-thing-basic").mkdir(parents=True)
-        self.assertNotIn("has no eval case", self.validate().stdout)
+        self.assertNotIn("skill 'do-a-thing' has no eval case", self.validate().stdout)
 
 
 class TestSkillChecks(RepoCopy):
@@ -235,6 +237,67 @@ class TestManifestChecks(RepoCopy):
     def test_plugin_on_disk_must_be_configured(self):
         shutil.copytree(self.root / "plugins/api-design", self.root / "plugins/extra")
         self.assertFails("plugin 'extra' is on disk but not listed")
+
+
+class TestDocsSiteBuild(RepoCopy):
+    def setUp(self):
+        super().setUp()
+        self.out = Path(self.tmp.name) / "site" / "agent-skills"
+        self.add_skill("mailchimp-marketing", "plain-skill")
+        with_refs = self.add_skill(
+            "mailchimp-marketing", "skill-with-references",
+            GOOD_SKILL.format(name="skill-with-references") + "\nSee [errors](references/errors.md).\n",
+        )
+        (with_refs / "references").mkdir()
+        (with_refs / "references" / "errors.md").write_text("# Errors\n")
+        self.add_skill("api-design", "not-for-the-docs-site")
+
+    def build(self) -> dict:
+        result = self.run_script("build_docs_skills.py", str(self.out))
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        index = json.loads((self.out / "index.json").read_text())
+        return {entry["name"]: entry for entry in index["skills"]}
+
+    def digest(self, rel: str) -> str:
+        return "sha256:" + hashlib.sha256((self.out / rel).read_bytes()).hexdigest()
+
+    def test_single_file_skill_is_indexed_as_skill_md(self):
+        entry = self.build()["plain-skill"]
+        self.assertEqual(entry["type"], "skill-md")
+        self.assertEqual(entry["url"], "plain-skill/SKILL.md")
+        self.assertEqual(entry["digest"], self.digest("plain-skill/SKILL.md"))
+        self.assertTrue(entry["description"].startswith("Use when testing"))
+
+    def test_skill_with_references_is_indexed_as_archive(self):
+        entry = self.build()["skill-with-references"]
+        self.assertEqual(entry["type"], "archive")
+        self.assertEqual(entry["url"], "skill-with-references.tar.gz")
+        self.assertEqual(entry["digest"], self.digest("skill-with-references.tar.gz"))
+        with tarfile.open(self.out / "skill-with-references.tar.gz") as tar:
+            self.assertEqual(sorted(tar.getnames()), ["SKILL.md", "references/errors.md"])
+        self.assertTrue((self.out / "skill-with-references/references/errors.md").is_file())
+
+    def test_only_configured_plugins_are_published(self):
+        self.assertNotIn("not-for-the-docs-site", self.build())
+
+    def test_build_is_reproducible_and_drops_removed_skills(self):
+        first = self.build()
+        shutil.rmtree(self.root / "plugins/mailchimp-marketing/skills/plain-skill")
+        second = self.build()
+        self.assertEqual(first["skill-with-references"], second["skill-with-references"])
+        self.assertNotIn("plain-skill", second)
+        self.assertFalse((self.out / "plain-skill").exists())
+
+    def test_url_prefix_from_config(self):
+        self.edit_json("repo.config.json", lambda c: c["docsSite"].update(urlPrefix="/.well-known/agent-skills/"))
+        self.assertEqual(self.build()["plain-skill"]["url"], "/.well-known/agent-skills/plain-skill/SKILL.md")
+
+    def test_refuses_to_replace_an_unrelated_directory(self):
+        self.out.mkdir(parents=True)
+        (self.out / "keep.txt").write_text("not a build\n")
+        result = self.run_script("build_docs_skills.py", str(self.out))
+        self.assertNotEqual(result.returncode, 0)
+        self.assertTrue((self.out / "keep.txt").exists())
 
 
 class TestHelpers(unittest.TestCase):

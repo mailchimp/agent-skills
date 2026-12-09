@@ -156,7 +156,7 @@ plugins/<plugin>/assets/logo.png        Copy of the logo for Antigravity (genera
 assets/                                 Logo source and exported PNGs
 repo.config.json                        Marketplace name, owner, plugin list, logo
 .agents/rules/                          Writing rules for agents working in this repository
-scripts/                                Sync and validation tooling
+scripts/                                Sync, validation, and docs site publishing tooling
 tests/                                  Tests for the tooling; see tests/README.md
 ```
 
