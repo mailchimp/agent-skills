@@ -7,11 +7,11 @@ description: Use when adding or updating Mailchimp contacts from a signup form, 
 
 Writing a contact through the Marketing API is a consent event. The value you send becomes your record of what the person agreed to, so it has to reflect something they actually did: a checkbox they ticked, a form they submitted, a keyword they texted.
 
-Mailchimp does not send on consent alone. It derives a subscription status from the consent you supply, the audience's opt-in configuration, and whether the contact is reachable on that channel. You record consent; Mailchimp decides deliverability. For the domain model behind this, see [Audiences](https://mailchimp.com/developer/marketing/concepts/audiences).
+Mailchimp does not send on consent alone. It derives a subscription status from the consent you supply, the audience's opt-in configuration, and whether the contact is reachable on that channel. You record consent; Mailchimp decides deliverability. For the domain model behind this, see [Audiences](https://mailchimp.com/developer/marketing/concepts/audiences.md).
 
 ## Choose the Endpoint
 
-Record **email** consent through `/lists/{list_id}/members`. Record **SMS** consent through the [audiences endpoints](https://mailchimp.com/developer/marketing/api-concepts/audiences-endpoints-beta), which are in beta and carry their own terms of use; they are the only surface that handles SMS consent.
+Record **email** consent through `/lists/{list_id}/members`. Record **SMS** consent through the [audiences endpoints](https://mailchimp.com/developer/marketing/api-concepts/audiences-endpoints-beta.md), which are in beta and carry their own terms of use; they are the only surface that handles SMS consent.
 
 Do not record marketing consent through the e-commerce endpoints. Writing a customer or an order upserts a contact, so order ingestion changes subscription status as a side effect, and an `opt_in_status` of `false` will not downgrade someone who is already subscribed. Use e-commerce endpoints for purchase data and the audience endpoints for consent.
 

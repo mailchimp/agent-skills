@@ -7,7 +7,7 @@ description: Use when building a Mailchimp webhook integration (creating a webho
 
 Mailchimp webhooks are HMAC-signed, at-least-once deliveries of audience events. Three properties drive every decision below: the signing secret is returned once and never again, the same event can arrive more than once, and a handler that writes back to the audience can trigger itself.
 
-For verification code, the delivery timeout, and the 75-minute retry window, see [Webhooks](https://mailchimp.com/developer/marketing/api-concepts/webhooks). This skill covers the order you do things in.
+For verification code, the delivery timeout, and the 75-minute retry window, see [Webhooks](https://mailchimp.com/developer/marketing/api-concepts/webhooks.md). This skill covers the order you do things in.
 
 ## Capture the Signing Secret on the Create Call
 
@@ -31,7 +31,7 @@ The `ListWebhooks` schema lists `signing_secret` on GET responses as well as on 
 
 ## Verify against the Raw Body
 
-The signed string is `{timestamp}.{raw_body}`, keyed with the signing secret, hex-encoded, and delivered as `X-Mailchimp-Signature: t={timestamp},v1={hex}`. Reject a delivery whose timestamp is more than 5 minutes old, and compare with a timing-safe function. [Webhooks](https://mailchimp.com/developer/marketing/api-concepts/webhooks) has working implementations in four languages; do not reconstruct this from memory, because a near-miss verifies nothing and looks like a bad secret.
+The signed string is `{timestamp}.{raw_body}`, keyed with the signing secret, hex-encoded, and delivered as `X-Mailchimp-Signature: t={timestamp},v1={hex}`. Reject a delivery whose timestamp is more than 5 minutes old, and compare with a timing-safe function. [Webhooks](https://mailchimp.com/developer/marketing/api-concepts/webhooks.md) has working implementations in four languages; do not reconstruct this from memory, because a near-miss verifies nothing and looks like a bad secret.
 
 Compute the HMAC over the exact bytes Mailchimp sent. Deliveries are `application/x-www-form-urlencoded`, and any middleware that reads the body before your handler leaves you verifying a re-serialized copy that no longer matches the signature.
 
@@ -78,7 +78,7 @@ Send all three values on every create call. The API does not document what an om
 
 They answer different questions. `/3.0/lists/{list_id}/webhooks` reports audience events: subscribes, unsubscribes, profile updates, email changes. `/3.0/batch-webhooks` reports that a batch operation finished, and carries no audience data. If you submit batch jobs and also track contact changes, you need both.
 
-Creating a batch webhook validates the callback URL with a GET before accepting it, so that endpoint has to answer GET as well as POST. See [Batch operations](https://mailchimp.com/developer/marketing/api-concepts/batch-operations) for the rest.
+Creating a batch webhook validates the callback URL with a GET before accepting it, so that endpoint has to answer GET as well as POST. See [Batch operations](https://mailchimp.com/developer/marketing/api-concepts/batch-operations.md) for the rest.
 
 ## Before You Ship
 

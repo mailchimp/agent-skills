@@ -5,7 +5,7 @@ description: Use when implementing Mailchimp OAuth 2 in an application that conn
 
 # Set Up OAuth
 
-OAuth 2 is how your application calls the Marketing API on behalf of someone else's Mailchimp account. The protocol is the standard authorization code flow, and [OAuth 2](https://mailchimp.com/developer/marketing/api-concepts/authentication/oauth-2) explains how Mailchimp implements it. [Set up an OAuth app](https://mailchimp.com/developer/marketing/build/start-developing/set-up-an-oauth-app) has working samples in four languages.
+OAuth 2 is how your application calls the Marketing API on behalf of someone else's Mailchimp account. The protocol is the standard authorization code flow, and [OAuth 2](https://mailchimp.com/developer/marketing/api-concepts/authentication/oauth-2.md) explains how Mailchimp implements it. [Set up an OAuth app](https://mailchimp.com/developer/marketing/build/start-developing/set-up-an-oauth-app.md) has working samples in four languages.
 
 This skill covers the parts that pass code review and then fail in production: the `state` parameter the samples leave out, the datacenter prefix that older integrations resolve and current ones must not, what to persist per account, and how a token behaves when there is no expiry to lean on.
 
@@ -50,7 +50,7 @@ A `code` is single-use and short-lived. If the exchange fails, send the user bac
 
 The response carries the access token in `access_token`. That is the one value you store per connected account. Store it against your own user or workspace record, encrypted at rest, and send it as a bearer token to `https://api.mailchimp.com/3.0/`, the same host for every account.
 
-Never log the token, the `code`, or the `client_secret`. The samples in [Set up an OAuth app](https://mailchimp.com/developer/marketing/build/start-developing/set-up-an-oauth-app) print the token to the console and render it in the response body to show the flow working; both are demonstration code, and neither belongs in your application.
+Never log the token, the `code`, or the `client_secret`. The samples in [Set up an OAuth app](https://mailchimp.com/developer/marketing/build/start-developing/set-up-an-oauth-app.md) print the token to the console and render it in the response body to show the flow working; both are demonstration code, and neither belongs in your application.
 
 ## There Is No Datacenter Prefix to Resolve
 
