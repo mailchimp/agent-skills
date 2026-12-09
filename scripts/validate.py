@@ -11,10 +11,13 @@ Checks:
   4. Skill inventory: every skill on disk is listed in its plugin's README,
      and every skill a README or manifest lists exists on disk.
   5. Skill files contain no relative links. Links must be absolute https
-     URLs, and mailchimp.com links must be under /developer/.
+     URLs.
   6. MCP config: valid Agent Plugins mcp.json; only plugins allowed to bundle
      an MCP server do.
   7. `claude plugin validate .` passes, when the Claude Code CLI is installed.
+
+Also warns (without failing) about skills that have no eval case in
+plugins/<plugin>/evals/.
 
 Usage:
   python3 scripts/validate.py              run everything
@@ -57,6 +60,7 @@ FENCE = re.compile(r"^(```|~~~).*?^\1[^\n]*$", re.M | re.S)
 INLINE_CODE = re.compile(r"`[^`\n]*`")
 
 errors: list[str] = []
+warnings: list[str] = []
 
 
 def err(path, message: str) -> None:
@@ -90,8 +94,14 @@ def check_plugins() -> None:
             err(path, f"name '{name}' does not match directory '{pdir.name}'")
         if not re.match(r"^\d+\.\d+\.\d+(?:[-+].+)?$", str(manifest.get("version", ""))):
             err(path, "version must be a semantic version (e.g. 1.2.3)")
-        if not manifest.get("description"):
+        desc = manifest.get("description")
+        if not desc:
             err(path, "description is required")
+        elif "\n" in desc or len(desc) > 300:
+            err(path, "description must be one paragraph of at most 300 characters; "
+                      "catalogs show it in a list. Put longer text in README.md")
+        if manifest.get("license") != "Apache-2.0":
+            err(path, "license must be Apache-2.0")
         allowed = {
             "$schema", "name", "version", "description", "author", "homepage",
             "repository", "license", "keywords", "extensions",
@@ -116,17 +126,13 @@ def check_links(path, body: str) -> None:
     targets = INLINE_LINK.findall(text) + REF_LINK.findall(text) + HTML_LINK.findall(text)
     for target in targets:
         if target.startswith("https://"):
-            host_path = target[len("https://"):]
-            host = host_path.split("/", 1)[0].lower()
-            if host in ("mailchimp.com", "www.mailchimp.com") and not host_path.split("/", 1)[-1].startswith("developer"):
-                err(path, f"mailchimp.com link must be under /developer/: {target}")
             continue
         if target.startswith("mailto:"):
             err(path, f"email links are not allowed in skills: {target}")
         elif target.startswith("http://"):
             err(path, f"link must use https: {target}")
         else:
-            err(path, f"relative link; use an absolute https://mailchimp.com/developer/... URL: {target}")
+            err(path, f"relative link; use an absolute https:// URL: {target}")
 
 
 def check_skills() -> None:
@@ -175,6 +181,14 @@ def check_skills() -> None:
             for md in sorted(sdir.rglob("*.md")):
                 text = md.read_text(encoding="utf-8")
                 check_links(md, parse_frontmatter(text)[1] if md == skill_md else text)
+
+        # Eval cases are directories under evals/ named after the skill they
+        # exercise: <skill-name> or <skill-name>-<what-it-checks>.
+        evals = pdir / "evals"
+        cases = [c.name for c in evals.iterdir() if c.is_dir()] if evals.is_dir() else []
+        for name in sorted(present):
+            if not any(c == name or c.startswith(name + "-") for c in cases):
+                warnings.append(f"{pdir.relative_to(ROOT)}: skill '{name}' has no eval case in evals/")
 
         for name in sorted(present - listed):
             err(pdir / "README.md", f"skill '{name}' is on disk but not listed (link to skills/{name}/SKILL.md)")
@@ -237,6 +251,8 @@ def main() -> int:
     if "--no-claude" not in sys.argv[1:]:
         check_claude_cli()
 
+    for message in warnings:
+        print(f"warning: {message}")
     if errors:
         print(f"\n{len(errors)} problem(s):")
         for message in errors:

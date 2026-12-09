@@ -1,0 +1,219 @@
+"""Tests for scripts/sync_manifests.py and scripts/validate.py.
+
+Each test copies the repository into a scratch directory, changes one thing,
+and runs the real scripts against the copy. Standard library only.
+
+Run: python3 -m unittest discover -s tests -v
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(REPO / "scripts"))
+
+from _lib import antigravity_mcp_config, parse_frontmatter  # noqa: E402
+
+GOOD_SKILL = """---
+name: {name}
+description: Use when testing the validator. Covers the case the tests need.
+---
+
+# Test skill
+
+See [the docs](https://mailchimp.com/developer/marketing/).
+"""
+
+
+class RepoCopy(unittest.TestCase):
+    """A scratch copy of the repository that the scripts run against."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.root = Path(self.tmp.name) / "repo"
+        shutil.copytree(
+            REPO,
+            self.root,
+            ignore=shutil.ignore_patterns(".git", "__pycache__", "results", "node_modules"),
+        )
+        self.addCleanup(self.tmp.cleanup)
+
+    def run_script(self, name: str, *args: str) -> subprocess.CompletedProcess:
+        env = dict(os.environ, SKILLS_REPO_ROOT=str(self.root))
+        return subprocess.run(
+            [sys.executable, str(REPO / "scripts" / name), *args],
+            env=env, capture_output=True, text=True,
+        )
+
+    def validate(self) -> subprocess.CompletedProcess:
+        return self.run_script("validate.py", "--no-claude")
+
+    def add_skill(self, plugin: str, name: str, text: str | None = None, listed: bool = True) -> Path:
+        sdir = self.root / "plugins" / plugin / "skills" / name
+        sdir.mkdir(parents=True)
+        (sdir / "SKILL.md").write_text(text if text is not None else GOOD_SKILL.format(name=name))
+        if listed:
+            readme = self.root / "plugins" / plugin / "README.md"
+            readme.write_text(readme.read_text() + f"\n- [{name}](skills/{name}/SKILL.md)\n")
+        return sdir
+
+    def edit_json(self, rel: str, change) -> None:
+        path = self.root / rel
+        data = json.loads(path.read_text())
+        change(data)
+        path.write_text(json.dumps(data, indent=2) + "\n")
+
+    def assertFails(self, expected: str) -> None:
+        result = self.validate()
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn(expected, result.stdout)
+
+
+class TestRepository(RepoCopy):
+    def test_repository_as_committed_is_valid(self):
+        self.assertEqual(self.run_script("sync_manifests.py", "--check").returncode, 0)
+        result = self.validate()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_valid_skill_passes(self):
+        self.add_skill("mailchimp-marketing", "do-a-thing")
+        result = self.validate()
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("1 skills", result.stdout)
+
+    def test_skill_without_eval_case_warns_but_passes(self):
+        self.add_skill("mailchimp-marketing", "do-a-thing")
+        self.assertIn("skill 'do-a-thing' has no eval case", self.validate().stdout)
+        (self.root / "plugins/mailchimp-marketing/evals/do-a-thing-basic").mkdir(parents=True)
+        self.assertNotIn("has no eval case", self.validate().stdout)
+
+
+class TestSkillChecks(RepoCopy):
+    def test_name_must_match_directory(self):
+        self.add_skill("mailchimp-marketing", "do-a-thing", GOOD_SKILL.format(name="other-name"))
+        self.assertFails("does not match directory")
+
+    def test_invalid_name(self):
+        self.add_skill("mailchimp-marketing", "Bad_Name")
+        self.assertFails("invalid skill name")
+
+    def test_description_required(self):
+        self.add_skill("mailchimp-marketing", "do-a-thing", "---\nname: do-a-thing\n---\n\nBody.\n")
+        self.assertFails("`description` is required")
+
+    def test_description_length_limit(self):
+        text = f"---\nname: do-a-thing\ndescription: {'x' * 1025}\n---\n\nBody.\n"
+        self.add_skill("mailchimp-marketing", "do-a-thing", text)
+        self.assertFails("the limit is 1024")
+
+    def test_missing_frontmatter(self):
+        self.add_skill("mailchimp-marketing", "do-a-thing", "# No frontmatter\n")
+        self.assertFails("missing YAML frontmatter")
+
+    def test_relative_link_rejected(self):
+        text = GOOD_SKILL.format(name="do-a-thing") + "\nSee [more](../other/SKILL.md).\n"
+        self.add_skill("mailchimp-marketing", "do-a-thing", text)
+        self.assertFails("relative link")
+
+    def test_root_relative_link_rejected(self):
+        text = GOOD_SKILL.format(name="do-a-thing") + "\nSee [more](/developer/marketing/).\n"
+        self.add_skill("mailchimp-marketing", "do-a-thing", text)
+        self.assertFails("relative link")
+
+    def test_links_inside_code_are_ignored(self):
+        text = GOOD_SKILL.format(name="do-a-thing") + "\n```md\n[x](./relative.md)\n```\n"
+        self.add_skill("mailchimp-marketing", "do-a-thing", text)
+        self.assertEqual(self.validate().returncode, 0)
+
+    def test_skill_must_be_listed_in_plugin_readme(self):
+        self.add_skill("mailchimp-marketing", "do-a-thing", listed=False)
+        self.assertFails("on disk but not listed")
+
+    def test_listed_skill_must_exist(self):
+        readme = self.root / "plugins/api-design/README.md"
+        readme.write_text(readme.read_text() + "\n- [ghost](skills/ghost/SKILL.md)\n")
+        self.assertFails("listed but does not exist")
+
+    def test_skill_names_are_unique_across_plugins(self):
+        self.add_skill("mailchimp-marketing", "do-a-thing")
+        self.add_skill("api-design", "do-a-thing")
+        self.assertFails("is also used in plugin")
+
+
+class TestManifestChecks(RepoCopy):
+    def test_version_change_without_sync_is_stale(self):
+        self.edit_json("plugins/api-design/plugin.json", lambda m: m.update(version="9.9.9"))
+        self.assertEqual(self.run_script("sync_manifests.py", "--check").returncode, 1)
+        self.assertFails("out of date with its source")
+
+    def test_sync_propagates_version_everywhere(self):
+        self.edit_json("plugins/api-design/plugin.json", lambda m: m.update(version="9.9.9"))
+        self.assertEqual(self.run_script("sync_manifests.py").returncode, 0)
+        self.assertEqual(self.validate().returncode, 0)
+        for rel in (".claude-plugin", ".cursor-plugin", ".antigravity-plugin"):
+            data = json.loads((self.root / "plugins/api-design" / rel / "plugin.json").read_text())
+            self.assertEqual(data["version"], "9.9.9", rel)
+
+    def test_renaming_marketplace_propagates_to_every_catalog(self):
+        self.edit_json("repo.config.json", lambda c: c["marketplace"].update(name="renamed"))
+        self.run_script("sync_manifests.py")
+        for rel in (".claude-plugin", ".agents/plugins", ".cursor-plugin"):
+            data = json.loads((self.root / rel / "marketplace.json").read_text())
+            self.assertEqual(data["name"], "renamed", rel)
+
+    def test_unknown_manifest_field_rejected(self):
+        self.edit_json("plugins/api-design/plugin.json", lambda m: m.update(skills="./skills"))
+        self.assertFails("unknown top-level field 'skills'")
+
+    def test_long_description_rejected(self):
+        self.edit_json("plugins/api-design/plugin.json", lambda m: m.update(description="x" * 301))
+        self.assertFails("at most 300 characters")
+
+    def test_api_design_must_not_bundle_mcp(self):
+        shutil.copy(
+            self.root / "plugins/mailchimp-marketing/mcp.json",
+            self.root / "plugins/api-design/mcp.json",
+        )
+        self.run_script("sync_manifests.py")
+        self.assertFails("must not bundle an MCP server")
+
+    def test_plugin_on_disk_must_be_configured(self):
+        shutil.copytree(self.root / "plugins/api-design", self.root / "plugins/extra")
+        self.assertFails("plugin 'extra' is on disk but not listed")
+
+
+class TestHelpers(unittest.TestCase):
+    def test_frontmatter_scalars_and_block(self):
+        meta, body = parse_frontmatter(
+            '---\nname: a-b\ndescription: >\n  Use when\n  testing.\nlicense: "Apache-2.0"\n'
+            "metadata:\n  author: someone\n---\nBody\n"
+        )
+        self.assertEqual(meta["name"], "a-b")
+        self.assertEqual(meta["description"], "Use when testing.")
+        self.assertEqual(meta["license"], "Apache-2.0")
+        self.assertEqual(meta["metadata"], {"author": "someone"})
+        self.assertEqual(body, "Body")
+
+    def test_no_frontmatter(self):
+        self.assertEqual(parse_frontmatter("# Title\n"), (None, "# Title\n"))
+
+    def test_antigravity_mcp_translation(self):
+        mcp = {"mcpServers": {"docs": {"type": "streamable-http", "url": "https://example.com/mcp"}}}
+        self.assertEqual(
+            antigravity_mcp_config(mcp),
+            {"mcpServers": {"docs": {"serverUrl": "https://example.com/mcp"}}},
+        )
+        with self.assertRaises(ValueError):
+            antigravity_mcp_config({"mcpServers": {"x": {"type": "sse", "url": "https://e.com"}}})
+
+
+if __name__ == "__main__":
+    unittest.main()

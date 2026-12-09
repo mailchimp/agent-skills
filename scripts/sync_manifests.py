@@ -2,7 +2,7 @@
 """Regenerate every derived manifest from its source of truth.
 
 Sources of truth:
-  repo.config.json            marketplace name, owner, plugin list
+  repo.config.json            marketplace name, owner, repository, plugin list
   plugins/<name>/plugin.json  plugin name, version, description
   plugins/<name>/mcp.json     plugin MCP servers
 
@@ -10,8 +10,11 @@ Generated (never edit by hand):
   .claude-plugin/marketplace.json
   .agents/plugins/marketplace.json
   .cursor-plugin/marketplace.json
-  gemini-extension.json
+  .antigravity-plugin/plugin.json and mcp_config.json (repository root)
   plugins/<name>/.claude-plugin/plugin.json
+  plugins/<name>/.cursor-plugin/plugin.json
+  plugins/<name>/.antigravity-plugin/plugin.json
+  plugins/<name>/mcp_config.json
 
 Usage:
   python3 scripts/sync_manifests.py          write the generated files

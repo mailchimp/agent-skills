@@ -8,5 +8,11 @@
     "url": "https://mailchimp.com/developer/"
   },
   "homepage": "https://mailchimp.com/developer/",
-  "keywords": ["api-design", "rest", "openapi", "http"]
+  "license": "Apache-2.0",
+  "keywords": [
+    "api-design",
+    "rest",
+    "openapi",
+    "http"
+  ]
 }

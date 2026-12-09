@@ -1,7 +1,19 @@
 # mailchimp-marketing
 
-Skills for building integrations with the
-[Mailchimp Marketing API](https://mailchimp.com/developer/marketing/).
+Mailchimp is how a business stays in touch with the people who care about
+it. A coffee roaster, a nonprofit, a software company: each one keeps a list
+of customers, donors, or subscribers, and uses Mailchimp to send that list
+email and SMS. Newsletters, product launches, order updates, a discount aimed
+at people who haven't bought anything since spring.
+
+The [Marketing API](https://mailchimp.com/developer/marketing/) is how you do
+that from code instead of from the Mailchimp app. You might be building an
+integration that connects another platform to the Mailchimp accounts its
+users already have, running Mailchimp for clients, or automating your own
+marketing.
+
+This plugin gives an AI coding agent skills for building on the Marketing
+API.
 
 Each skill covers a task where the obvious implementation is the wrong one.
 For everything else, the API reference is enough.

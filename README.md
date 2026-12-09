@@ -2,10 +2,8 @@
 
 Agent skills and plugins from Mailchimp, for AI coding agents.
 
-> **Status: pre-release.** The repository name, marketplace name
-> (`mailchimp-agent-skills`), and license are placeholders and may change
-> before the first public release. Install commands below use the placeholder
-> name.
+> **Status: pre-release.** This repository isn't published yet, so the
+> install commands below don't work until it is.
 
 | Plugin | What it's for |
 | --- | --- |
@@ -24,25 +22,25 @@ These installers copy skills into the right directory for your agent. They
 work with most agents that support Agent Skills.
 
 ```bash
-npx skills add mailchimp/mailchimp-agent-skills
+npx skills add mailchimp/agent-skills
 ```
 
 ```bash
-gh skill install mailchimp/mailchimp-agent-skills
+gh skill install mailchimp/agent-skills
 ```
 
 Useful options:
 
 ```bash
-npx skills add mailchimp/mailchimp-agent-skills --list
+npx skills add mailchimp/agent-skills --list
 ```
 
 ```bash
-npx skills add mailchimp/mailchimp-agent-skills --skill set-up-oauth --agent cursor
+npx skills add mailchimp/agent-skills --skill set-up-oauth --agent cursor
 ```
 
 ```bash
-gh skill install mailchimp/mailchimp-agent-skills set-up-oauth --agent claude-code --scope user
+gh skill install mailchimp/agent-skills set-up-oauth --agent claude-code --scope user
 ```
 
 `gh skill` is in preview and may change. Installers copy skills only. To also
@@ -64,9 +62,9 @@ It installs the same skills, with the same names, as the
 ### Claude Code
 
 ```
-/plugin marketplace add mailchimp/mailchimp-agent-skills
-/plugin install mailchimp-marketing@mailchimp-agent-skills
-/plugin install api-design@mailchimp-agent-skills
+/plugin marketplace add mailchimp/agent-skills
+/plugin install mailchimp-marketing@mailchimp
+/plugin install api-design@mailchimp
 ```
 
 From a shell, use `claude plugin marketplace add` and `claude plugin install`
@@ -75,7 +73,7 @@ with the same arguments.
 ### Codex
 
 ```bash
-codex plugin marketplace add mailchimp/mailchimp-agent-skills
+codex plugin marketplace add mailchimp/agent-skills
 ```
 
 Then open the plugins directory, choose the **Mailchimp Agent Skills**
@@ -88,41 +86,54 @@ Cursor installs plugins from its marketplace or from a team marketplace.
 - **Team marketplace:** in the dashboard, go to Plugins & MCPs → Team
   marketplaces → New marketplace → Import from a repository, and enter this
   repository's URL.
-- **Skills only:** `npx skills add mailchimp/mailchimp-agent-skills --agent cursor`
+- **Skills only:** `npx skills add mailchimp/agent-skills --agent cursor`
+
+Cursor is becoming Grok Build. Its plugin format and these steps are
+unchanged.
 
 ### GitHub Copilot
 
 ```bash
-copilot plugin marketplace add mailchimp/mailchimp-agent-skills
+copilot plugin marketplace add mailchimp/agent-skills
 ```
 
 ```bash
-copilot plugin install mailchimp-marketing@mailchimp-agent-skills
+copilot plugin install mailchimp-marketing@mailchimp
 ```
 
 ```bash
-copilot plugin install api-design@mailchimp-agent-skills
+copilot plugin install api-design@mailchimp
 ```
 
 Inside a Copilot CLI session, the same commands work as `/plugin ...`.
 
-### Gemini CLI
+### Antigravity
+
+Antigravity replaces Gemini CLI. Install the `mailchimp-marketing` plugin,
+with its skills and the docs MCP server, straight from this repository:
 
 ```bash
-gemini extensions install https://github.com/mailchimp/mailchimp-agent-skills
+agy plugin install https://github.com/mailchimp/agent-skills
 ```
 
-The extension adds the docs MCP server and the guidance in
-[AGENTS.md](AGENTS.md). Install the skills themselves with:
+Antigravity installs one plugin per repository URL. For `api-design`, clone
+this repository and install the plugin from its folder:
 
 ```bash
-npx skills add mailchimp/mailchimp-agent-skills --agent gemini-cli
+agy plugin install ./plugins/api-design
+```
+
+Or install only the skills. Antigravity reads them from `.agents/skills/` in
+a workspace and `~/.gemini/config/skills/` for your user:
+
+```bash
+npx skills add mailchimp/agent-skills --agent antigravity
 ```
 
 ### JetBrains Junie
 
 ```bash
-npx skills add mailchimp/mailchimp-agent-skills --agent junie
+npx skills add mailchimp/agent-skills --agent junie
 ```
 
 Junie reads skills from `.junie/skills/` in a project and `~/.junie/skills/`
@@ -132,7 +143,7 @@ into either location by hand.
 ### Devin Desktop (formerly Windsurf)
 
 ```bash
-npx skills add mailchimp/mailchimp-agent-skills --agent devin
+npx skills add mailchimp/agent-skills --agent devin
 ```
 
 Devin Local, the native agent in Devin Desktop, reads skills from
@@ -156,13 +167,18 @@ lists each skill with a URL the agent can fetch when it needs one.
 plugins/<plugin>/plugin.json            Agent Plugins 1.0 manifest (source of truth)
 plugins/<plugin>/mcp.json               MCP servers, if the plugin bundles any
 plugins/<plugin>/skills/<skill>/SKILL.md
+plugins/<plugin>/evals/                 Behaviour evals for the plugin's skills
 plugins/<plugin>/.claude-plugin/        Claude Code manifest (generated)
+plugins/<plugin>/.cursor-plugin/        Cursor manifest (generated)
+plugins/<plugin>/.antigravity-plugin/   Antigravity manifest (generated)
+plugins/<plugin>/mcp_config.json        Antigravity MCP servers (generated)
 .claude-plugin/marketplace.json         Claude Code and Copilot catalog (generated)
 .agents/plugins/marketplace.json        Codex catalog (generated)
 .cursor-plugin/marketplace.json         Cursor catalog (generated)
-gemini-extension.json                   Gemini CLI extension (generated)
+.antigravity-plugin/, mcp_config.json   Antigravity plugin for URL installs (generated)
 repo.config.json                        Marketplace name, owner, plugin list
 scripts/                                Sync and validation tooling
+tests/                                  Tests for the tooling; see tests/README.md
 ```
 
 ## Contributing
@@ -171,4 +187,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
-Pending. See [LICENSE](LICENSE).
+Apache License 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).

@@ -2,11 +2,22 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "mailchimp-marketing",
   "version": "0.1.0",
-  "description": "Skills for building Mailchimp Marketing API integrations: consent, OAuth 2, webhooks, and bulk jobs. Bundles the Mailchimp developer docs MCP server.",
+  "description": "Build on the Mailchimp Marketing API, which lets you manage audiences and send email and SMS from code instead of from the Mailchimp app. For integrations that connect to your users' Mailchimp accounts, agencies running Mailchimp for clients, and automating your own marketing.",
   "author": {
     "name": "Mailchimp",
     "url": "https://mailchimp.com/developer/"
   },
   "homepage": "https://mailchimp.com/developer/marketing/build/ai-tools/agent-skills",
-  "keywords": ["mailchimp", "marketing-api", "email", "oauth", "webhooks"]
+  "license": "Apache-2.0",
+  "keywords": [
+    "mailchimp",
+    "marketing",
+    "email",
+    "sms",
+    "audiences",
+    "contacts",
+    "campaigns",
+    "automations",
+    "ecommerce"
+  ]
 }

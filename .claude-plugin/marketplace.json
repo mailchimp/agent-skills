@@ -1,5 +1,5 @@
 {
-  "name": "mailchimp-agent-skills",
+  "name": "mailchimp",
   "description": "Agent skills and plugins from Mailchimp: Marketing API integration skills and RESTful API design skills.",
   "owner": {
     "name": "Mailchimp",
@@ -9,7 +9,7 @@
     {
       "name": "mailchimp-marketing",
       "source": "./plugins/mailchimp-marketing",
-      "description": "Skills for building Mailchimp Marketing API integrations: consent, OAuth 2, webhooks, and bulk jobs. Bundles the Mailchimp developer docs MCP server."
+      "description": "Build on the Mailchimp Marketing API, which lets you manage audiences and send email and SMS from code instead of from the Mailchimp app. For integrations that connect to your users' Mailchimp accounts, agencies running Mailchimp for clients, and automating your own marketing."
     },
     {
       "name": "api-design",

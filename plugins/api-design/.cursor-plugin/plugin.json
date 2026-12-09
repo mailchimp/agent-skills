@@ -1,0 +1,18 @@
+{
+  "name": "api-design",
+  "version": "0.1.0",
+  "description": "Skills for designing and building RESTful APIs, drawn from how Mailchimp designs its public APIs.",
+  "author": {
+    "name": "Mailchimp",
+    "url": "https://mailchimp.com/developer/"
+  },
+  "homepage": "https://mailchimp.com/developer/",
+  "repository": "https://github.com/mailchimp/agent-skills",
+  "license": "Apache-2.0",
+  "keywords": [
+    "api-design",
+    "rest",
+    "openapi",
+    "http"
+  ]
+}

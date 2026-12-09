@@ -1,7 +1,7 @@
 {
-  "name": "mailchimp-agent-skills",
+  "name": "mailchimp",
   "interface": {
-    "displayName": "Mailchimp Agent Skills"
+    "displayName": "Mailchimp"
   },
   "plugins": [
     {

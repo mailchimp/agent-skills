@@ -10,7 +10,11 @@ python3 scripts/sync_manifests.py
 python3 scripts/validate.py
 ```
 
-Both need Python 3.10 or later and nothing else. If the Claude Code CLI is
+```bash
+python3 -m unittest discover -s tests
+```
+
+All three need Python 3.10 or later and nothing else. If the Claude Code CLI is
 installed, `validate.py` also runs `claude plugin validate .`.
 
 ## What makes a good skill
@@ -26,8 +30,7 @@ Write every `SKILL.md` to the [Agent Skills spec](https://agentskills.io/specifi
 - `description` says when to activate, in terms of the task the developer is
   doing. Keep it under 1,024 characters.
 - Keep the body short. Link out for detail rather than inlining it.
-- Use absolute `https://` links only. Link to Mailchimp docs as
-  `https://mailchimp.com/developer/...`. Relative links break when the skill
+- Use absolute `https://` links only. Relative links break when the skill
   is served from the docs site or copied into a project.
 
 Skills in `api-design` are for a general audience. They don't mention
@@ -41,7 +44,9 @@ unreleased features, or anything that isn't already publicly documented.
 1. Create `plugins/<plugin>/skills/<skill-name>/SKILL.md`.
 2. List it in `plugins/<plugin>/README.md` with a link to
    `skills/<skill-name>/SKILL.md`.
-3. Run the two commands above.
+3. Add at least one eval case in `plugins/<plugin>/evals/`. See
+   [tests/README.md](tests/README.md).
+4. Run the three commands above.
 
 Skill names are unique across the whole repository.
 
@@ -54,8 +59,9 @@ Skill names are unique across the whole repository.
 | The marketplace name, owner, or plugin list | `repo.config.json` | run `sync_manifests.py` |
 
 Don't edit the generated files by hand: the three `marketplace.json`
-catalogs, `gemini-extension.json`, and each plugin's
-`.claude-plugin/plugin.json`. CI fails if they drift from their sources.
+catalogs, every file under a `.claude-plugin/`, `.cursor-plugin/` or
+`.antigravity-plugin/` directory, and every `mcp_config.json`. CI fails if
+they drift from their sources.
 
 Renaming the marketplace or repository also means updating the install
 commands in `README.md`, which are plain text.

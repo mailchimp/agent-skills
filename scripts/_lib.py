@@ -3,15 +3,18 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+# SKILLS_REPO_ROOT lets the tests point the scripts at a scratch copy.
+ROOT = Path(os.environ.get("SKILLS_REPO_ROOT") or Path(__file__).resolve().parent.parent).resolve()
 PLUGINS_DIR = ROOT / "plugins"
 CONFIG_PATH = ROOT / "repo.config.json"
 
 AGENT_PLUGINS_SCHEMA = "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json"
 AGENT_PLUGINS_MCP_SCHEMA = "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json"
+ANTIGRAVITY_SCHEMA = "https://antigravity.google/schemas/v1/plugin.json"
 
 
 def load_json(path: Path):
@@ -38,61 +41,90 @@ def skill_dirs(plugin_dir: Path) -> list[Path]:
     return sorted(p for p in skills.iterdir() if p.is_dir())
 
 
-def gemini_mcp_servers(mcp: dict) -> dict:
-    """Translate Agent Plugins mcp.json servers to Gemini CLI's shape.
+def antigravity_mcp_config(mcp: dict) -> dict:
+    """Translate Agent Plugins mcp.json to Antigravity's mcp_config.json.
 
-    Gemini CLI selects the transport by key: `httpUrl` for Streamable HTTP,
-    `url` for SSE. It has no `type` field.
+    Antigravity takes a remote server's endpoint in `serverUrl`, supports
+    Streamable HTTP only, and has no `type` field.
     """
     out = {}
     for name, server in mcp.get("mcpServers", {}).items():
         kind = server.get("type")
         if kind == "streamable-http":
-            entry = {"httpUrl": server["url"]}
+            entry = {"serverUrl": server["url"]}
+            if "headers" in server:
+                entry["headers"] = server["headers"]
         elif kind == "sse":
-            entry = {"url": server["url"]}
+            raise ValueError(f"MCP server '{name}': Antigravity does not support SSE")
         else:
             entry = {k: v for k, v in server.items() if k != "type"}
-        if "headers" in server and kind in ("streamable-http", "sse"):
-            entry["headers"] = server["headers"]
         out[name] = entry
-    return out
+    return {"mcpServers": out}
 
 
 def expected_files() -> dict[Path, str]:
     """Every generated manifest, keyed by path, as the text it should contain.
 
     Sources of truth:
-      - repo.config.json: marketplace name, owner, plugin order.
+      - repo.config.json: marketplace name, owner, repository, plugin order.
       - plugins/<name>/plugin.json: each plugin's name, version, description.
       - plugins/<name>/mcp.json: each plugin's MCP servers.
     """
     cfg = load_config()
     market = cfg["marketplace"]
     owner = cfg["owner"]
+    repo_url = f"https://github.com/{cfg['repository']}"
     files: dict[Path, str] = {}
 
     claude_entries, codex_entries, cursor_entries = [], [], []
-    manifests: dict[str, dict] = {}
 
     for entry in cfg["plugins"]:
         name = entry["name"]
         pdir = PLUGINS_DIR / name
         manifest = load_json(pdir / "plugin.json")
-        manifests[name] = manifest
         source = f"./plugins/{name}"
+        mcp_path = pdir / "mcp.json"
 
-        claude_plugin = {
+        # Fields every per-plugin manifest shares.
+        common = {
             "name": manifest["name"],
             "version": manifest["version"],
             "description": manifest["description"],
         }
-        for key in ("author", "homepage", "repository", "license", "keywords"):
+        if "author" in manifest:
+            common["author"] = manifest["author"]
+        if "homepage" in manifest:
+            common["homepage"] = manifest["homepage"]
+        common["repository"] = repo_url
+        for key in ("license", "keywords"):
             if key in manifest:
-                claude_plugin[key] = manifest[key]
-        if (pdir / "mcp.json").exists():
+                common[key] = manifest[key]
+
+        claude_plugin = dict(common)
+        if mcp_path.exists():
             claude_plugin["mcpServers"] = "./mcp.json"
         files[pdir / ".claude-plugin" / "plugin.json"] = dump_json(claude_plugin)
+
+        # Cursor finds skills/ and mcp.json at the plugin root by itself.
+        files[pdir / ".cursor-plugin" / "plugin.json"] = dump_json(common)
+
+        antigravity = {"$schema": ANTIGRAVITY_SCHEMA, "name": common["name"],
+                       "displayName": entry["displayName"]}
+        antigravity.update({k: v for k, v in common.items() if k != "name"})
+        files[pdir / ".antigravity-plugin" / "plugin.json"] = dump_json(antigravity)
+        if mcp_path.exists():
+            files[pdir / "mcp_config.json"] = dump_json(
+                antigravity_mcp_config(load_json(mcp_path))
+            )
+
+        # `agy plugin install <github-url>` installs the plugin at the
+        # repository root, so one plugin is also exposed there.
+        if name == cfg["antigravity"]["rootPlugin"]:
+            root_plugin = dict(antigravity)
+            root_plugin["skills"] = f"{source}/skills"
+            files[ROOT / ".antigravity-plugin" / "plugin.json"] = dump_json(root_plugin)
+            if mcp_path.exists():
+                files[ROOT / "mcp_config.json"] = files[pdir / "mcp_config.json"]
 
         claude_entries.append(
             {"name": name, "source": source, "description": manifest["description"]}
@@ -132,19 +164,6 @@ def expected_files() -> dict[Path, str]:
             "plugins": cursor_entries,
         }
     )
-
-    gem = cfg["geminiExtension"]
-    extension = {
-        "name": market["name"],
-        "version": manifests[gem["versionFrom"]]["version"],
-        "description": market["description"],
-    }
-    mcp_path = PLUGINS_DIR / gem["mcpFrom"] / "mcp.json"
-    if mcp_path.exists():
-        extension["mcpServers"] = gemini_mcp_servers(load_json(mcp_path))
-    extension["contextFileName"] = gem["contextFileName"]
-    files[ROOT / "gemini-extension.json"] = dump_json(extension)
-
     return files
 
 

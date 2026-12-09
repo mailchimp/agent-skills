@@ -1,0 +1,23 @@
+{
+  "name": "mailchimp-marketing",
+  "version": "0.1.0",
+  "description": "Build on the Mailchimp Marketing API, which lets you manage audiences and send email and SMS from code instead of from the Mailchimp app. For integrations that connect to your users' Mailchimp accounts, agencies running Mailchimp for clients, and automating your own marketing.",
+  "author": {
+    "name": "Mailchimp",
+    "url": "https://mailchimp.com/developer/"
+  },
+  "homepage": "https://mailchimp.com/developer/marketing/build/ai-tools/agent-skills",
+  "repository": "https://github.com/mailchimp/agent-skills",
+  "license": "Apache-2.0",
+  "keywords": [
+    "mailchimp",
+    "marketing",
+    "email",
+    "sms",
+    "audiences",
+    "contacts",
+    "campaigns",
+    "automations",
+    "ecommerce"
+  ]
+}

@@ -22,3 +22,5 @@ jobs:
       # `claude plugin validate .` here. Run it locally before opening a PR.
       - name: Validate plugins and skills
         run: python3 scripts/validate.py
+      - name: Test the tooling
+        run: python3 -m unittest discover -s tests -v

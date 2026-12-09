@@ -1,0 +1,7 @@
+{
+  "mcpServers": {
+    "mailchimp-docs": {
+      "serverUrl": "https://mailchimp.com/developer/_mcp/server"
+    }
+  }
+}
