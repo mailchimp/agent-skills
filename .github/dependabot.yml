@@ -1,0 +1,14 @@
+# Keeps the GitHub Actions in .github/workflows/ up to date. Actions are
+# pinned to full commit SHAs; Dependabot updates the SHA and the version
+# comment after it together.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      github-actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: ci

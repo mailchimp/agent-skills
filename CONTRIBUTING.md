@@ -90,6 +90,10 @@ pinact run        # pin to the SHA of the version already written
 pinact run -u     # update to the latest release, then pin
 ```
 
+Dependabot opens a pull request each week when a pinned action has a newer
+release. It updates the SHA and the version comment together; see
+[.github/dependabot.yml](.github/dependabot.yml).
+
 ## Versioning
 
 Each plugin has one version, in `plugins/<plugin>/plugin.json`, using
