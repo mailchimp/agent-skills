@@ -7,8 +7,8 @@ description: Use when implementing Mailchimp OAuth 2 in an application that conn
 
 OAuth 2 is how your application calls the Marketing API on behalf of someone
 else's Mailchimp account. The protocol is the standard authorization code flow,
-and [OAuth 2](/marketing/api-concepts/authentication/oauth-2) explains how
-Mailchimp implements it. [Set up an OAuth app](/marketing/build/start-developing/set-up-an-oauth-app)
+and [OAuth 2](https://mailchimp.com/developer/marketing/api-concepts/authentication/oauth-2) explains how
+Mailchimp implements it. [Set up an OAuth app](https://mailchimp.com/developer/marketing/build/start-developing/set-up-an-oauth-app)
 has working samples in four languages.
 
 This skill covers the parts that pass code review and then fail in production:
@@ -70,7 +70,7 @@ record, encrypted at rest, and send it as a bearer token to
 `https://api.mailchimp.com/3.0/`, the same host for every account.
 
 Never log the token, the `code`, or the `client_secret`. The samples in
-[Set up an OAuth app](/marketing/build/start-developing/set-up-an-oauth-app)
+[Set up an OAuth app](https://mailchimp.com/developer/marketing/build/start-developing/set-up-an-oauth-app)
 print the token to the console and render it in the response body to show the
 flow working; both are demonstration code, and neither belongs in your
 application.

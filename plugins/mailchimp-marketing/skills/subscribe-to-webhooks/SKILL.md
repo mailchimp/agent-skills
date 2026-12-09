@@ -11,7 +11,7 @@ returned once and never again, the same event can arrive more than once, and a
 handler that writes back to the audience can trigger itself.
 
 For verification code, the delivery timeout, and the 75-minute retry window,
-see [Webhooks](/marketing/api-concepts/webhooks). This skill covers the order
+see [Webhooks](https://mailchimp.com/developer/marketing/api-concepts/webhooks). This skill covers the order
 you do things in.
 
 ## Capture the signing secret on the create call
@@ -45,7 +45,7 @@ new one, which issues a new secret and changes nothing else.
 The signed string is `{timestamp}.{raw_body}`, keyed with the signing secret,
 hex-encoded, and delivered as `X-Mailchimp-Signature: t={timestamp},v1={hex}`.
 Reject a delivery whose timestamp is more than 5 minutes old, and compare with
-a timing-safe function. [Webhooks](/marketing/api-concepts/webhooks) has
+a timing-safe function. [Webhooks](https://mailchimp.com/developer/marketing/api-concepts/webhooks) has
 working implementations in four languages; do not reconstruct this from
 memory, because a near-miss verifies nothing and looks like a bad secret.
 
@@ -123,7 +123,7 @@ need both.
 
 Creating a batch webhook validates the callback URL with a GET before
 accepting it, so that endpoint has to answer GET as well as POST. See
-[Batch operations](/marketing/api-concepts/batch-operations) for the rest.
+[Batch operations](https://mailchimp.com/developer/marketing/api-concepts/batch-operations) for the rest.
 
 ## Before you ship
 

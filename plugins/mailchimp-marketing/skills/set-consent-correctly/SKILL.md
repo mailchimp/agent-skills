@@ -14,12 +14,12 @@ Mailchimp does not send on consent alone. It derives a subscription status from
 the consent you supply, the audience's opt-in configuration, and whether the
 contact is reachable on that channel. You record consent; Mailchimp decides
 deliverability. For the domain model behind this, see
-[Audiences](/marketing/concepts/audiences/overview).
+[Audiences](https://mailchimp.com/developer/marketing/concepts/audiences).
 
 ## Which endpoint
 
 Record **email** consent through `/lists/{list_id}/members`. Record **SMS**
-consent through the [audiences endpoints](/marketing/api-concepts/audiences-endpoints-beta),
+consent through the [audiences endpoints](https://mailchimp.com/developer/marketing/api-concepts/audiences-endpoints-beta),
 which are in beta and carry their own terms of use; they are the only surface
 that handles SMS consent.
 
