@@ -97,9 +97,28 @@ pinact run -u     # update to the latest release, then pin
 
 Dependabot opens a pull request each week when a pinned action has a newer release. It updates the SHA and the version comment together; see [.github/dependabot.yml](.github/dependabot.yml).
 
-## Versioning
+## Releasing
 
-Each plugin has one version, in `plugins/<plugin>/plugin.json`, using [semantic versioning](https://semver.org/). Bump it whenever the plugin's skills change, so installed copies pick up the update.
+Each plugin has one version, in `plugins/<plugin>/plugin.json`, using [semantic versioning](https://semver.org/). Agents that have a plugin installed pick up changes only when that version changes, so every change to a plugin's skills ships with a version bump.
+
+| Change | Bump | Example |
+| --- | --- | --- |
+| A skill is removed or renamed | Major | `1.4.2` -> `2.0.0` |
+| A skill is added, or an existing skill gives new or different guidance | Minor | `1.4.2` -> `1.5.0` |
+| A correction that doesn't change what a skill tells an agent to do, such as a typo or a fixed link | Patch | `1.4.2` -> `1.4.3` |
+
+To release a plugin:
+
+1. In a pull request, change `version` in `plugins/<plugin>/plugin.json` and run `python3 scripts/sync_manifests.py`. The bump can be in the same pull request as the skill change.
+2. Merge the pull request into `main`.
+
+The `release` workflow does the rest. When a plugin's version on `main` has no release, it creates a GitHub release and a tag named `<plugin>-v<version>`, such as `mailchimp-marketing-v1.5.0`, at the merged commit. Each plugin is released separately, and nobody creates tags or releases by hand. To see the tags the current versions map to:
+
+```bash
+python3 scripts/release_tags.py
+```
+
+A release of a plugin that is published to the docs site also starts the `sync-docs-site` workflow, described below.
 
 ## The Docs Site Copy
 
@@ -119,7 +138,7 @@ python3 scripts/build_docs_skills.py --check /path/to/.well-known/agent-skills
 
 `docsSite` in `repo.config.json` names the plugins to publish, the prefix for each `url` in the index, and the public base URL of the copy. An empty prefix gives URLs relative to `index.json`.
 
-On a release, the `sync-docs-site` workflow builds the copy and opens a pull request against the docs site repository. It runs only when these are set in the repository settings:
+When the `release` workflow releases a plugin that `docsSite` names, it starts the `sync-docs-site` workflow, which builds the copy and opens a pull request against the docs site repository. The workflow can also be started by hand from the Actions tab. It runs only when these are set in the repository settings:
 
 | Setting | Kind | Value |
 | --- | --- | --- |

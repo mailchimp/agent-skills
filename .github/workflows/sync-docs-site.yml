@@ -1,10 +1,10 @@
 name: Sync skills to the docs site
 
-# Runs only when the DOCS_SYNC_ENABLED repository variable is "true". It needs
-# the variables and secret below (see CONTRIBUTING.md).
+# Called by the release workflow, or started by hand. Runs only when the
+# DOCS_SYNC_ENABLED repository variable is "true". It needs the variables and
+# secret below (see CONTRIBUTING.md).
 on:
-  release:
-    types: [published]
+  workflow_call:
   workflow_dispatch:
 
 permissions:
@@ -23,7 +23,7 @@ jobs:
       DOCS_YML_PATH: ${{ vars.DOCS_YML_PATH }}
       # Token that can push a branch and open a pull request there.
       GH_TOKEN: ${{ secrets.DOCS_REPO_TOKEN }}
-      SOURCE_REF: ${{ github.event.release.tag_name || github.sha }}
+      SOURCE_REF: ${{ github.sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0

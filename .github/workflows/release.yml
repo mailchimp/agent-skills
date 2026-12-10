@@ -1,0 +1,55 @@
+name: Release
+
+# Releases a plugin when its version in plugin.json changes on main
+# (see "Releasing" in CONTRIBUTING.md).
+on:
+  push:
+    branches: [main]
+    paths:
+      - plugins/*/plugin.json
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      docs-site: ${{ steps.release.outputs.docs-site }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Validate before releasing
+        run: |
+          python3 scripts/sync_manifests.py --check
+          python3 scripts/validate.py
+      - name: Release each plugin version that has no release
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          docs_site=false
+          while IFS=$'\t' read -r tag plugin version on_docs_site; do
+            if gh release view "$tag" >/dev/null 2>&1; then
+              echo "$tag is already released."
+              continue
+            fi
+            gh release create "$tag" --target "$GITHUB_SHA" --title "$plugin $version" --generate-notes
+            if [ "$on_docs_site" = "true" ]; then
+              docs_site=true
+            fi
+          done < <(python3 scripts/release_tags.py)
+          echo "docs-site=$docs_site" >> "$GITHUB_OUTPUT"
+
+  # A release made with the workflow's own token starts no other workflow,
+  # so the docs site sync is called from here.
+  sync-docs-site:
+    needs: release
+    if: needs.release.outputs.docs-site == 'true'
+    uses: ./.github/workflows/sync-docs-site.yml
+    secrets: inherit

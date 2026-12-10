@@ -407,6 +407,19 @@ metadata:
         self.assertTrue((self.out / "keep.txt").exists())
 
 
+class TestReleaseTags(RepoCopy):
+    def test_one_tag_per_plugin_from_its_version(self):
+        self.edit_json("plugins/api-design/plugin.json", lambda m: m.update(version="2.3.4"))
+        result = self.run_script("release_tags.py")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        rows = [line.split("\t") for line in result.stdout.splitlines()]
+        version = json.loads((self.root / "plugins/mailchimp-marketing/plugin.json").read_text())["version"]
+        self.assertEqual(rows, [
+            [f"mailchimp-marketing-v{version}", "mailchimp-marketing", version, "true"],
+            ["api-design-v2.3.4", "api-design", "2.3.4", "false"],
+        ])
+
+
 class TestHelpers(unittest.TestCase):
     def test_frontmatter_scalars_and_block(self):
         meta, body = parse_frontmatter(
