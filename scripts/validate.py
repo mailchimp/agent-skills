@@ -56,7 +56,7 @@ PLUGIN_NAME = re.compile(r"^[a-z0-9](?:[a-z0-9]|[-.](?![-.]))*[a-z0-9]$|^[a-z0-9
 # doubled hyphen.
 SKILL_NAME = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 
-# Plugins permitted to bundle an MCP server. `api-design` must stay free of
+# Plugins permitted to bundle an MCP server. `mailchimp-api-design` must stay free of
 # MCP servers and Mailchimp-integration triggers.
 MCP_ALLOWED = {"mailchimp-marketing"}
 

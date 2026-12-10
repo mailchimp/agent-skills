@@ -17,10 +17,10 @@
       "category": "Coding"
     },
     {
-      "name": "api-design",
+      "name": "mailchimp-api-design",
       "source": {
         "source": "local",
-        "path": "./plugins/api-design"
+        "path": "./plugins/mailchimp-api-design"
       },
       "policy": {
         "installation": "AVAILABLE",

@@ -162,7 +162,7 @@ class TestSkillChecks(RepoCopy):
 
     def test_listed_skill_must_exist(self):
         self.edit_json(
-            "plugins/api-design/skills.json",
+            "plugins/mailchimp-api-design/skills.json",
             lambda d: d["skills"].append({"name": "ghost-skill", "summary": "Not on disk."}),
         )
         self.run_script("sync_manifests.py")
@@ -178,7 +178,7 @@ class TestSkillChecks(RepoCopy):
 
     def test_skills_tables_are_generated_from_skills_json(self):
         self.add_skill("mailchimp-marketing", "do-a-thing")
-        self.add_skill("api-design", "design-a-thing")
+        self.add_skill("mailchimp-api-design", "design-a-thing")
         readme = (self.root / "plugins/mailchimp-marketing/README.md").read_text()
         self.assertIn("| [`do-a-thing`](skills/do-a-thing/SKILL.md) | Summary of do-a-thing. |", readme)
         agents = (self.root / "AGENTS.md").read_text()
@@ -187,8 +187,8 @@ class TestSkillChecks(RepoCopy):
             ".well-known/agent-skills/do-a-thing/SKILL.md) |", agents)
         self.assertIn(
             "[`design-a-thing`](https://raw.githubusercontent.com/mailchimp/agent-skills/main/"
-            "plugins/api-design/skills/design-a-thing/SKILL.md)", agents)
-        self.assertNotIn("The `api-design` plugin has no skills.", agents)
+            "plugins/mailchimp-api-design/skills/design-a-thing/SKILL.md)", agents)
+        self.assertNotIn("The `mailchimp-api-design` plugin has no skills.", agents)
 
     def test_skills_table_edited_by_hand_is_stale(self):
         readme = self.root / "plugins/mailchimp-marketing/README.md"
@@ -198,12 +198,12 @@ class TestSkillChecks(RepoCopy):
 
     def test_missing_skills_markers_are_reported(self):
         agents = self.root / "AGENTS.md"
-        agents.write_text(agents.read_text().replace("<!-- skills:api-design:end -->", ""))
-        self.assertFails("<!-- skills:api-design:start -->")
+        agents.write_text(agents.read_text().replace("<!-- skills:mailchimp-api-design:end -->", ""))
+        self.assertFails("<!-- skills:mailchimp-api-design:start -->")
 
     def test_skill_names_are_unique_across_plugins(self):
         self.add_skill("mailchimp-marketing", "do-a-thing")
-        self.add_skill("api-design", "do-a-thing")
+        self.add_skill("mailchimp-api-design", "do-a-thing")
         self.assertFails("is also used in plugin")
 
 
@@ -231,23 +231,23 @@ class TestWorkflowChecks(RepoCopy):
 
 class TestManifestChecks(RepoCopy):
     def test_version_change_without_sync_is_stale(self):
-        self.edit_json("plugins/api-design/plugin.json", lambda m: m.update(version="9.9.9"))
+        self.edit_json("plugins/mailchimp-api-design/plugin.json", lambda m: m.update(version="9.9.9"))
         self.assertEqual(self.run_script("sync_manifests.py", "--check").returncode, 1)
         self.assertFails("out of date with its source")
 
     def test_plugin_logo_copy_must_match_source(self):
-        (self.root / "plugins" / "api-design" / "assets" / "logo.png").write_bytes(b"not the logo")
+        (self.root / "plugins" / "mailchimp-api-design" / "assets" / "logo.png").write_bytes(b"not the logo")
         self.assertEqual(self.run_script("sync_manifests.py", "--check").returncode, 1)
         self.assertFails("run scripts/sync_manifests.py")
         self.assertEqual(self.run_script("sync_manifests.py").returncode, 0)
         self.assertEqual(self.validate().returncode, 0)
 
     def test_sync_propagates_version_everywhere(self):
-        self.edit_json("plugins/api-design/plugin.json", lambda m: m.update(version="9.9.9"))
+        self.edit_json("plugins/mailchimp-api-design/plugin.json", lambda m: m.update(version="9.9.9"))
         self.assertEqual(self.run_script("sync_manifests.py").returncode, 0)
         self.assertEqual(self.validate().returncode, 0)
         for rel in (".claude-plugin", ".cursor-plugin", ".antigravity-plugin"):
-            data = json.loads((self.root / "plugins/api-design" / rel / "plugin.json").read_text())
+            data = json.loads((self.root / "plugins/mailchimp-api-design" / rel / "plugin.json").read_text())
             self.assertEqual(data["version"], "9.9.9", rel)
 
     def test_renaming_marketplace_propagates_to_every_catalog(self):
@@ -258,23 +258,23 @@ class TestManifestChecks(RepoCopy):
             self.assertEqual(data["name"], "renamed", rel)
 
     def test_unknown_manifest_field_rejected(self):
-        self.edit_json("plugins/api-design/plugin.json", lambda m: m.update(skills="./skills"))
+        self.edit_json("plugins/mailchimp-api-design/plugin.json", lambda m: m.update(skills="./skills"))
         self.assertFails("unknown top-level field 'skills'")
 
     def test_long_description_rejected(self):
-        self.edit_json("plugins/api-design/plugin.json", lambda m: m.update(description="x" * 301))
+        self.edit_json("plugins/mailchimp-api-design/plugin.json", lambda m: m.update(description="x" * 301))
         self.assertFails("at most 300 characters")
 
     def test_api_design_must_not_bundle_mcp(self):
         shutil.copy(
             self.root / "plugins/mailchimp-marketing/mcp.json",
-            self.root / "plugins/api-design/mcp.json",
+            self.root / "plugins/mailchimp-api-design/mcp.json",
         )
         self.run_script("sync_manifests.py")
         self.assertFails("must not bundle an MCP server")
 
     def test_plugin_on_disk_must_be_configured(self):
-        shutil.copytree(self.root / "plugins/api-design", self.root / "plugins/extra")
+        shutil.copytree(self.root / "plugins/mailchimp-api-design", self.root / "plugins/extra")
         self.assertFails("plugin 'extra' is on disk but not listed")
 
 
@@ -289,7 +289,7 @@ class TestDocsSiteBuild(RepoCopy):
         )
         (with_refs / "references").mkdir()
         (with_refs / "references" / "errors.md").write_text("# Errors\n")
-        self.add_skill("api-design", "not-for-the-docs-site")
+        self.add_skill("mailchimp-api-design", "not-for-the-docs-site")
 
     def build(self) -> dict:
         result = self.run_script("build_docs_skills.py", str(self.out))
@@ -409,14 +409,14 @@ metadata:
 
 class TestReleaseTags(RepoCopy):
     def test_one_tag_per_plugin_from_its_version(self):
-        self.edit_json("plugins/api-design/plugin.json", lambda m: m.update(version="2.3.4"))
+        self.edit_json("plugins/mailchimp-api-design/plugin.json", lambda m: m.update(version="2.3.4"))
         result = self.run_script("release_tags.py")
         self.assertEqual(result.returncode, 0, result.stderr)
         rows = [line.split("\t") for line in result.stdout.splitlines()]
         version = json.loads((self.root / "plugins/mailchimp-marketing/plugin.json").read_text())["version"]
         self.assertEqual(rows, [
             [f"mailchimp-marketing-v{version}", "mailchimp-marketing", version, "true"],
-            ["api-design-v2.3.4", "api-design", "2.3.4", "false"],
+            ["mailchimp-api-design-v2.3.4", "mailchimp-api-design", "2.3.4", "false"],
         ])
 
 

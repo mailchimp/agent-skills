@@ -5,7 +5,7 @@ Agent skills and plugins from Mailchimp, for AI coding agents.
 | Plugin | What it's for |
 | --- | --- |
 | [`mailchimp-marketing`](plugins/mailchimp-marketing) | Building integrations with the Mailchimp Marketing API. Bundles the Mailchimp developer docs MCP server, which searches the public docs and needs no Mailchimp credential. |
-| [`api-design`](plugins/api-design) | Designing and building RESTful APIs. Not specific to Mailchimp integrations, and bundles no MCP server. |
+| [`mailchimp-api-design`](plugins/mailchimp-api-design) | Designing and building RESTful APIs. Not specific to Mailchimp integrations, and bundles no MCP server. |
 
 A skill is a folder with a `SKILL.md` file in the open [Agent Skills](https://agentskills.io/specification) format. Your agent loads a skill only when the task calls for it.
 
@@ -54,7 +54,7 @@ It installs the same skills, with the same names, as the `mailchimp-marketing` p
 ```
 /plugin marketplace add mailchimp/agent-skills
 /plugin install mailchimp-marketing@mailchimp
-/plugin install api-design@mailchimp
+/plugin install mailchimp-api-design@mailchimp
 ```
 
 From a shell, use `claude plugin marketplace add` and `claude plugin install` with the same arguments.
@@ -87,7 +87,7 @@ copilot plugin install mailchimp-marketing@mailchimp
 ```
 
 ```bash
-copilot plugin install api-design@mailchimp
+copilot plugin install mailchimp-api-design@mailchimp
 ```
 
 Inside a Copilot CLI session, the same commands work as `/plugin ...`.
@@ -100,10 +100,10 @@ Antigravity replaces Gemini CLI. Install the `mailchimp-marketing` plugin, with 
 agy plugin install https://github.com/mailchimp/agent-skills
 ```
 
-Antigravity installs one plugin per repository URL. For `api-design`, clone this repository and install the plugin from its folder:
+Antigravity installs one plugin per repository URL. For `mailchimp-api-design`, clone this repository and install the plugin from its folder:
 
 ```bash
-agy plugin install ./plugins/api-design
+agy plugin install ./plugins/mailchimp-api-design
 ```
 
 Or install only the skills. Antigravity reads them from `.agents/skills/` in a workspace and `~/.gemini/config/skills/` for your user:

@@ -23,9 +23,9 @@ For anything else about the Marketing API:
 
 ## When You're Designing a RESTful API
 
-<!-- skills:api-design:start -->
-The `api-design` plugin has no skills.
-<!-- skills:api-design:end -->
+<!-- skills:mailchimp-api-design:start -->
+The `mailchimp-api-design` plugin has no skills.
+<!-- skills:mailchimp-api-design:end -->
 
 ## When You're Contributing to This Repository
 

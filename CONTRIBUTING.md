@@ -28,7 +28,7 @@ Write every `SKILL.md` to the [Agent Skills spec](https://agentskills.io/specifi
 - Put longer material in a `references/` folder inside the skill and link to it by relative path, for example `[error codes](references/errors.md)`. The agent reads those files only when it needs them.
 - Every other link is an absolute `https://` URL. A skill folder is copied as a unit into projects and onto the docs site, so a relative link that leaves the folder breaks.
 
-Skills in `api-design` are for a general audience. They don't mention Mailchimp integration tasks, and the plugin bundles no MCP server.
+Skills in `mailchimp-api-design` are for a general audience. They don't mention Mailchimp integration tasks, and the plugin bundles no MCP server.
 
 This repository is public. Don't include internal system names, hostnames, unreleased features, or anything that isn't already publicly documented.
 

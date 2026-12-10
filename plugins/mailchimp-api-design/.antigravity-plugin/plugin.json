@@ -1,6 +1,7 @@
 {
-  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
-  "name": "api-design",
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "mailchimp-api-design",
+  "displayName": "API Design",
   "version": "0.1.0",
   "description": "Skills for designing and building RESTful APIs, drawn from how Mailchimp designs its public APIs.",
   "author": {
@@ -8,11 +9,13 @@
     "url": "https://mailchimp.com/developer/"
   },
   "homepage": "https://mailchimp.com/developer/",
+  "repository": "https://github.com/mailchimp/agent-skills",
   "license": "Apache-2.0",
   "keywords": [
     "api-design",
     "rest",
     "openapi",
     "http"
-  ]
+  ],
+  "logo": "assets/logo.png"
 }

@@ -1,4 +1,4 @@
-# api-design
+# mailchimp-api-design
 
 Skills for designing and building RESTful APIs, drawn from how Mailchimp designs its public APIs.
 
@@ -6,9 +6,9 @@ These skills are for anyone designing an API. They aren't about integrating with
 
 ## Skills
 
-<!-- skills:api-design:start -->
-The `api-design` plugin has no skills.
-<!-- skills:api-design:end -->
+<!-- skills:mailchimp-api-design:start -->
+The `mailchimp-api-design` plugin has no skills.
+<!-- skills:mailchimp-api-design:end -->
 
 ## Install
 

@@ -10,7 +10,7 @@ A comment, in code or configuration, says what a reader needs at that spot: what
 ```python
 # Bad
 # We used to let every plugin bundle an MCP server, but during review we decided
-# api-design has to work for people who never touch Mailchimp, and someone also
+# mailchimp-api-design has to work for people who never touch Mailchimp, and someone also
 # pointed out that installers copy mcp.json wholesale, so for now ...
 MCP_ALLOWED = {"mailchimp-marketing"}
 

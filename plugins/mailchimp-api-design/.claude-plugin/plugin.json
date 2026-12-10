@@ -1,5 +1,5 @@
 {
-  "name": "api-design",
+  "name": "mailchimp-api-design",
   "version": "0.1.0",
   "description": "Skills for designing and building RESTful APIs, drawn from how Mailchimp designs its public APIs.",
   "author": {
