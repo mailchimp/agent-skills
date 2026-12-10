@@ -1,7 +1,7 @@
 {
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "mailchimp-api-design",
-  "displayName": "API Design",
+  "displayName": "Mailchimp API Design",
   "version": "0.1.0",
   "description": "Skills for designing and building RESTful APIs, drawn from how Mailchimp designs its public APIs.",
   "author": {
