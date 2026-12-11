@@ -40,7 +40,7 @@ The Mailchimp Marketing API reports errors this way. Its [Errors](https://mailch
 
 ## Choose the Status Code First
 
-The status code is the part of an error that every HTTP client, proxy, and monitoring tool understands, so it has to be right before the body matters. Section 15 of [RFC 9110](https://www.rfc-editor.org/rfc/rfc9110.txt) defines each code.
+The status code is the part of an error that every HTTP client, proxy, and monitoring tool understands, so it has to be right before the body matters. Section 15 of [RFC 9110](https://www.rfc-editor.org/rfc/rfc9110.txt) defines each code, and IANA maintains a [registry of HTTP status codes](https://www.iana.org/assignments/http-status-codes/http-status-codes.txt).
 
 Never return `200` with an error in the body. Retries, caches, alerting, and client libraries all treat the response as a success.
 
