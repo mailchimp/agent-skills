@@ -11,6 +11,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -89,10 +90,11 @@ class TestRepository(RepoCopy):
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
     def test_valid_skill_passes(self):
+        before = int(re.search(r"(\d+) skills", self.validate().stdout).group(1))
         self.add_skill("mailchimp-marketing", "do-a-thing")
         result = self.validate()
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
-        self.assertIn("5 skills", result.stdout)
+        self.assertIn(f"{before + 1} skills", result.stdout)
 
     def test_skill_without_eval_case_warns_but_passes(self):
         self.add_skill("mailchimp-marketing", "do-a-thing")
