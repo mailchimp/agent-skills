@@ -9,6 +9,8 @@ An error response has two readers. Client code reads the status code and a stabl
 
 Use the problem details format from [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457.txt) for every error the API returns. It gives each reader its own fields, and clients and tooling already know its shape.
 
+RFC 9457 leaves several choices open, and this skill closes them. Where it says MUST or MUST NOT, treat the rule as a requirement of the design, including where the RFC only recommends it or permits something else.
+
 ## One Shape for Every Error
 
 Send every `4xx` and `5xx` response with `Content-Type: application/problem+json` and the same top-level members:
@@ -22,21 +24,34 @@ Content-Type: application/problem+json
   "title": "Bike Unavailable",
   "status": 409,
   "detail": "Bike 4417 is rented until 14:30 UTC.",
-  "instance": "urn:uuid:3b4dcb40-0b6b-4820-bfaa-41267b3826ea"
+  "instance": "3b4dcb40-0b6b-4820-bfaa-41267b3826ea"
 }
 ```
 
 | Member | Reader | Rule |
 | --- | --- | --- |
-| `type` | Client code | A URI that identifies the kind of problem. Clients branch on this value, so it never changes once published. |
-| `title` | People | A short summary of the type. It is the same for every occurrence of that type. |
-| `status` | Both | The same number as the HTTP status line. It is there for consumers that lose the status line, such as logs and queues. |
-| `detail` | People | What went wrong in this occurrence and what would fix it. Clients don't parse it. |
-| `instance` | Support | An identifier for this occurrence. Write the same value to your logs so that a report from a developer leads to one log entry. |
+| `type` | Client code | A URI that identifies the kind of problem. It is the only member clients branch on, so it MUST NOT change once published. |
+| `title` | People | A short summary of the type. It MUST be the same for every occurrence of that type. |
+| `status` | Both | It MUST be a status code registered with IANA, and it MUST equal the code on the HTTP status line. |
+| `detail` | People | What went wrong in this occurrence and what would fix it. It MUST NOT be written for a program to parse. |
+| `instance` | Support | An opaque identifier for this occurrence. Its format MUST NOT carry meaning. |
+
+A problem details object MUST NOT have a `code` member, or any other member that says what kind of problem occurred. That is the job of `type`, and with two identifiers, clients branch on whichever they saw first, so both become permanent.
 
 Define the shape once, in shared middleware or a base exception handler, so that an endpoint can't return anything else. In an OpenAPI document, define one `Problem` schema and reference it from every error response.
 
 The Mailchimp Marketing API reports errors this way. Its [Errors](https://mailchimp.com/developer/marketing/api-concepts/errors.md) page shows a `405` sent as `application/problem+json` with these five members.
+
+## Make `instance` an Opaque Identifier
+
+RFC 9457 defines `instance` as a URI reference, and many designs fill it with the request path or a URL. Neither identifies the occurrence: every failed call to `/rentals` has the same path. Use an identifier that is unique to the request, the way the Mailchimp Marketing API does, and follow these rules:
+
+- Generate one identifier per request and carry it through every service the request reaches. Write it to every log entry for that request.
+- Put that identifier in `instance`. A developer who reports a problem quotes it, and it leads to the log entries for that one request.
+- Document that the value is opaque. Clients MUST NOT parse it, and its format MUST NOT be construed as having any meaning, so that you can change how it is generated.
+- Don't add a second member, such as `request_id` or `trace_id`, that carries the same value.
+
+An identifier such as `3b4dcb40-0b6b-4820-bfaa-41267b3826ea` is still a valid URI reference, so the object continues to validate against the JSON Schema in RFC 9457.
 
 ## Choose the Status Code First
 
@@ -66,10 +81,9 @@ A client decides whether to retry from the class of the code. A `4xx` means the 
 
 - Use an absolute URI that you control, such as `https://api.example.com/problems/bike-unavailable`. RFC 9457 allows relative URIs and warns that clients resolve them inconsistently.
 - Serve documentation at that URI when you can. A developer who sees the error pastes the value into a browser.
-- When the status code says everything there is to say, omit `type` or set it to `about:blank`, and use the status code's standard phrase as `title`.
+- When the status code says everything there is to say, omit `type` or set it to `about:blank`. `title` then MUST be the reason phrase that the IANA registry gives for the status code, such as "Not Found" for `404`. RFC 9457 only recommends this.
+- Before you define a type, check IANA's [registry of HTTP problem types](https://www.iana.org/assignments/http-problem-types/http-problem-types.txt), and use a registered type when one describes the problem.
 - Removing or renaming a type is a breaking change. Adding one is not, provided that clients fall back on the status code for types they don't recognize, so document that fallback.
-
-Don't add a second identifier, such as a numeric `code`, that means the same thing as `type`. With two, clients branch on whichever they saw first, and both become permanent.
 
 ## Report Every Validation Failure in One Response
 
@@ -84,12 +98,15 @@ Content-Type: application/problem+json
   "title": "Validation Failed",
   "status": 422,
   "detail": "Two fields are invalid.",
+  "instance": "0c6f2a1e-58d3-4b7a-9e41-7d2b8a6c3f10",
   "errors": [
     { "pointer": "#/start_time", "detail": "Must be a time in the future." },
     { "pointer": "#/rider/email", "detail": "Must be an email address." }
   ]
 }
 ```
+
+Each entry has a `pointer` and a `detail`, and like the object around it, it MUST NOT have a `code`. When clients need to tell kinds of validation failure apart, give those failures their own problem `type`.
 
 `pointer` is a JSON Pointer ([RFC 6901](https://www.rfc-editor.org/rfc/rfc6901.txt)) into the request body, which is the form RFC 9457 uses in its own example. It locates a nested field or an array element without ambiguity, where a bare field name such as `email` doesn't say which object it belongs to. For a query or header parameter, name it in a separate key such as `parameter`.
 
@@ -99,9 +116,12 @@ When the failures don't share a type, such as an invalid field and a suspended a
 
 ## Keep Internals Out of the Body
 
-`detail` is for the person correcting the request. Stack traces, SQL, internal hostnames, and the text of exceptions from dependencies tell that person nothing and tell an attacker how the system is built. Log them against the `instance` value and return only the identifier.
+`detail` is for the person correcting the request, and RFC 9457 says that problem details are not a debugging tool for the implementation. Hold the design to these rules:
 
-For a `500`, send a fixed `detail` and the `instance`. Whatever the exception says belongs in the log.
+- `detail` MUST NOT contain debugging information: no stack trace, exception text, SQL, file path, or internal hostname.
+- No other member may carry that information either. A problem details object MUST NOT have a member such as `trace`, `stack`, `exception`, or `debug`, in any environment that clients can reach.
+- Consumers MUST NOT parse `detail`, so don't write one that invites it. When a client needs a value from the error, such as the time a bike becomes available, put it in a named extension member with a documented type.
+- For a `500`, send a fixed `detail`. Whatever the exception says belongs in the log, under the `instance` value.
 
 ## Errors That Don't Come from Your Code
 
@@ -114,9 +134,11 @@ A load balancer, gateway, or content delivery network in front of the API produc
 ## Before You Ship
 
 - Every `4xx` and `5xx` response, including the framework's fallbacks, is `application/problem+json` with the same members.
-- No error is returned with a `2xx` status, and `status` in the body matches the status line.
-- Each problem type is an absolute URI that is documented and treated as part of the API's contract.
+- No error is returned with a `2xx` status, and `status` in the body is a registered code that matches the status line.
+- Each problem type is an absolute URI that is documented and treated as part of the API's contract. Where `type` is `about:blank` or absent, `title` is the reason phrase for the status code.
+- No response has a `code` member, at the top level or in a validation entry.
+- `instance` is an opaque identifier that is unique to the request and appears in the logs. No other member repeats it.
 - Validation responses list every failing field, each with a pointer to its location.
-- No stack trace, query, or internal name appears in a response; `instance` leads to the log entry that has them.
+- No stack trace, query, or internal name appears in any member, and nothing in `detail` is meant to be parsed.
 - Errors generated by the gateway or proxy use the same format, or the documentation says which ones don't.
 - The OpenAPI document references one shared problem schema from every error response.
