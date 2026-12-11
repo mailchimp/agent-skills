@@ -24,7 +24,9 @@ For anything else about the Marketing API:
 ## When You're Designing a RESTful API
 
 <!-- skills:mailchimp-api-design:start -->
-The `mailchimp-api-design` plugin has no skills.
+| Task | Skill to fetch |
+| --- | --- |
+| Defining how an API reports failures: status codes, one error body for every endpoint, stable error types, and validation errors that name every failing field. | [`design-error-responses`](https://raw.githubusercontent.com/mailchimp/agent-skills/main/plugins/mailchimp-api-design/skills/design-error-responses/SKILL.md) |
 <!-- skills:mailchimp-api-design:end -->
 
 ## When You're Contributing to This Repository

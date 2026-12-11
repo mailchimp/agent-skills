@@ -1,3 +1,8 @@
 {
-  "skills": []
+  "skills": [
+    {
+      "name": "design-error-responses",
+      "summary": "Defining how an API reports failures: status codes, one error body for every endpoint, stable error types, and validation errors that name every failing field."
+    }
+  ]
 }

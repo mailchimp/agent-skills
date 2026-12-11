@@ -1,0 +1,123 @@
+---
+name: design-error-responses
+description: Use when designing or reviewing how an HTTP API reports failures, including choosing status codes, defining the error body, reporting validation errors on several fields, and writing the error handler or the error section of an OpenAPI document. Covers the problem details format (RFC 9457), stable error types that clients can branch on, and errors produced by gateways and proxies in front of the API.
+---
+
+# Design Error Responses
+
+An error response has two readers. Client code reads the status code and a stable identifier to decide what to do next. A person reads the message to fix the request. Most error designs serve the second reader and leave the first to match on message text, which breaks the first time someone rewords a message.
+
+Use the problem details format from [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457.html) for every error the API returns. It gives each reader its own fields, and clients and tooling already know its shape.
+
+## One Shape for Every Error
+
+Send every `4xx` and `5xx` response with `Content-Type: application/problem+json` and the same top-level members:
+
+```http
+HTTP/1.1 409 Conflict
+Content-Type: application/problem+json
+
+{
+  "type": "https://api.example.com/problems/bike-unavailable",
+  "title": "Bike Unavailable",
+  "status": 409,
+  "detail": "Bike 4417 is rented until 14:30 UTC.",
+  "instance": "urn:uuid:3b4dcb40-0b6b-4820-bfaa-41267b3826ea"
+}
+```
+
+| Member | Reader | Rule |
+| --- | --- | --- |
+| `type` | Client code | A URI that identifies the kind of problem. Clients branch on this value, so it never changes once published. |
+| `title` | People | A short summary of the type. It is the same for every occurrence of that type. |
+| `status` | Both | The same number as the HTTP status line. It is there for consumers that lose the status line, such as logs and queues. |
+| `detail` | People | What went wrong in this occurrence and what would fix it. Clients don't parse it. |
+| `instance` | Support | An identifier for this occurrence. Write the same value to your logs so that a report from a developer leads to one log entry. |
+
+Define the shape once, in shared middleware or a base exception handler, so that an endpoint can't return anything else. In an OpenAPI document, define one `Problem` schema and reference it from every error response.
+
+The Mailchimp Marketing API reports errors this way. Its [Errors](https://mailchimp.com/developer/marketing/api-concepts/errors.md) page shows a `405` sent as `application/problem+json` with these five members.
+
+## Choose the Status Code First
+
+The status code is the part of an error that every HTTP client, proxy, and monitoring tool understands, so it has to be right before the body matters. [RFC 9110](https://www.rfc-editor.org/rfc/rfc9110.html#name-status-codes) defines each code.
+
+Never return `200` with an error in the body. Retries, caches, alerting, and client libraries all treat the response as a success.
+
+| Situation | Code | Commonly sent instead |
+| --- | --- | --- |
+| The body isn't parseable, or the request is malformed | `400` | `500`, when the parser's exception isn't caught |
+| No credential, or a credential that isn't valid | `401` | `403` |
+| A valid credential that isn't allowed to do this | `403` | `401`, which tells the client to authenticate again and changes nothing |
+| The resource doesn't exist | `404` | `400` |
+| The request is well formed, but the resource's current state rules it out | `409` | `400` |
+| The body parses, but its values fail validation | `422` | `400`, which works if you use it for every validation failure and never mix the two |
+| The client is sending too many requests | `429`, with `Retry-After` | `403` or `503` |
+| A fault in the server | `500` | `400`, which sends the developer looking for a mistake in a correct request |
+| A dependency is down or the server is overloaded | `503`, with `Retry-After` when you can estimate it | `500` |
+
+A client decides whether to retry from the class of the code. A `4xx` means the same request fails again until something changes, and a `5xx` means it may succeed later. A server fault reported as `4xx` stops clients from retrying, and a client mistake reported as `5xx` makes them retry a request that can't succeed.
+
+## Give Each Problem a Stable Type
+
+`type` is the contract. Give each distinct problem that a client could handle differently its own URI, and keep the list short: a client can't write a branch for each of two hundred types.
+
+- Use an absolute URI that you control, such as `https://api.example.com/problems/bike-unavailable`. RFC 9457 allows relative URIs and warns that clients resolve them inconsistently.
+- Serve documentation at that URI when you can. A developer who sees the error pastes the value into a browser.
+- When the status code says everything there is to say, omit `type` or set it to `about:blank`, and use the status code's standard phrase as `title`.
+- Removing or renaming a type is a breaking change. Adding one is not, provided that clients fall back on the status code for types they don't recognize, so document that fallback.
+
+Don't add a second identifier, such as a numeric `code`, that means the same thing as `type`. With two, clients branch on whichever they saw first, and both become permanent.
+
+## Report Every Validation Failure in One Response
+
+A response that names only the first invalid field makes the developer fix and resend once per field. Validate the whole request and return every failure together, in an extension member:
+
+```http
+HTTP/1.1 422 Unprocessable Content
+Content-Type: application/problem+json
+
+{
+  "type": "https://api.example.com/problems/validation-failed",
+  "title": "Validation Failed",
+  "status": 422,
+  "detail": "Two fields are invalid.",
+  "errors": [
+    { "pointer": "#/start_time", "detail": "Must be a time in the future." },
+    { "pointer": "#/rider/email", "detail": "Must be an email address." }
+  ]
+}
+```
+
+`pointer` is a JSON Pointer ([RFC 6901](https://www.rfc-editor.org/rfc/rfc6901.html)) into the request body, which is the form RFC 9457 uses in its own example. It locates a nested field or an array element without ambiguity, where a bare field name such as `email` doesn't say which object it belongs to. For a query or header parameter, name it in a separate key such as `parameter`.
+
+The Marketing API does the same with an `errors` list whose entries carry `field` and `message`, as its "Invalid Resource" example shows. Whichever key names you choose, use them on every endpoint.
+
+When the failures don't share a type, such as an invalid field and a suspended account, return the one the client has to resolve first. Don't invent a container type that wraps unrelated problems, and don't use `207`.
+
+## Keep Internals Out of the Body
+
+`detail` is for the person correcting the request. Stack traces, SQL, internal hostnames, and the text of exceptions from dependencies tell that person nothing and tell an attacker how the system is built. Log them against the `instance` value and return only the identifier.
+
+Two cases need extra care:
+
+- For a `500`, send a fixed `detail` and the `instance`. Whatever the exception says belongs in the log.
+- When the existence of a resource is itself private, return `404` to a caller who isn't allowed to see it. A `403` confirms that it exists.
+
+## Errors That Don't Come from Your Code
+
+A load balancer, gateway, or content delivery network in front of the API produces its own `413`, `429`, `502`, `503`, and `504` responses. By default they are HTML or plain text, and a client that parses every error as JSON throws on them.
+
+- Configure each layer to return `application/problem+json` for the errors it generates. Most gateways support custom error responses or templates.
+- Make sure the framework's own fallbacks follow the format too: the unmatched route, the unsupported method, the body that fails to parse, and the unhandled exception.
+- Where you can't control a layer, document that some `5xx` and `429` responses may have no JSON body, so that clients branch on the status code before they parse.
+
+## Before You Ship
+
+- Every `4xx` and `5xx` response, including the framework's fallbacks, is `application/problem+json` with the same members.
+- No error is returned with a `2xx` status, and `status` in the body matches the status line.
+- Each problem type is an absolute URI that is documented and treated as part of the API's contract.
+- Validation responses list every failing field, each with a pointer to its location.
+- No stack trace, query, or internal name appears in a response; `instance` leads to the log entry that has them.
+- Errors generated by the gateway or proxy use the same format, or the documentation says which ones don't.
+- The OpenAPI document references one shared problem schema from every error response.
