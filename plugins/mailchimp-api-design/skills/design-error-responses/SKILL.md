@@ -7,7 +7,7 @@ description: Use when designing or reviewing how an HTTP API reports failures, i
 
 An error response has two readers. Client code reads the status code and a stable identifier to decide what to do next. A person reads the message to fix the request. Most error designs serve the second reader and leave the first to match on message text, which breaks the first time someone rewords a message.
 
-Use the problem details format from [RFC 9457](https://www.rfc-editor.org/info/rfc9457/) for every error the API returns. It gives each reader its own fields, and clients and tooling already know its shape.
+Use the problem details format from [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457.txt) for every error the API returns. It gives each reader its own fields, and clients and tooling already know its shape.
 
 ## One Shape for Every Error
 
@@ -40,7 +40,7 @@ The Mailchimp Marketing API reports errors this way. Its [Errors](https://mailch
 
 ## Choose the Status Code First
 
-The status code is the part of an error that every HTTP client, proxy, and monitoring tool understands, so it has to be right before the body matters. Section 15 of [RFC 9110](https://www.rfc-editor.org/info/rfc9110/) defines each code.
+The status code is the part of an error that every HTTP client, proxy, and monitoring tool understands, so it has to be right before the body matters. Section 15 of [RFC 9110](https://www.rfc-editor.org/rfc/rfc9110.txt) defines each code.
 
 Never return `200` with an error in the body. Retries, caches, alerting, and client libraries all treat the response as a success.
 
@@ -89,7 +89,7 @@ Content-Type: application/problem+json
 }
 ```
 
-`pointer` is a JSON Pointer ([RFC 6901](https://www.rfc-editor.org/info/rfc6901/)) into the request body, which is the form RFC 9457 uses in its own example. It locates a nested field or an array element without ambiguity, where a bare field name such as `email` doesn't say which object it belongs to. For a query or header parameter, name it in a separate key such as `parameter`.
+`pointer` is a JSON Pointer ([RFC 6901](https://www.rfc-editor.org/rfc/rfc6901.txt)) into the request body, which is the form RFC 9457 uses in its own example. It locates a nested field or an array element without ambiguity, where a bare field name such as `email` doesn't say which object it belongs to. For a query or header parameter, name it in a separate key such as `parameter`.
 
 The Marketing API does the same with an `errors` list whose entries carry `field` and `message`, as its "Invalid Resource" example shows. Whichever key names you choose, use them on every endpoint.
 
