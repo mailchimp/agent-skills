@@ -56,6 +56,8 @@ Never return a `2xx` status with an error in the body. Retries, caches, alerting
 | A fault in the server | `500` | `400`, which sends the developer looking for a mistake in a correct request |
 | A dependency is down or the server is overloaded | `503`, with `Retry-After` when you can estimate it | `500` |
 
+There is one case for sending `404` where the table says `403`. A `403` confirms that the resource exists, and sometimes that is more than the caller should learn: that an account uses a given email address, or that a private project has a given name. When existence is itself private, return `404` to a caller who isn't allowed to see the resource, with the same body an ID that was never assigned would get. Section 15.5.4 of RFC 9110 permits this. Apply it to a whole resource type, not case by case, and say so in the documentation, because a developer who lacks a permission otherwise spends time looking for a wrong ID.
+
 A client decides whether to retry from the class of the code. A `4xx` means the same request fails again until something changes, and a `5xx` means it may succeed later. A server fault reported as `4xx` stops clients from retrying, and a client mistake reported as `5xx` makes them retry a request that can't succeed.
 
 ## Give Each Problem a Stable Type
@@ -99,10 +101,7 @@ When the failures don't share a type, such as an invalid field and a suspended a
 
 `detail` is for the person correcting the request. Stack traces, SQL, internal hostnames, and the text of exceptions from dependencies tell that person nothing and tell an attacker how the system is built. Log them against the `instance` value and return only the identifier.
 
-Two cases need extra care:
-
-- For a `500`, send a fixed `detail` and the `instance`. Whatever the exception says belongs in the log.
-- When the existence of a resource is itself private, return `404` to a caller who isn't allowed to see it. A `403` confirms that it exists.
+For a `500`, send a fixed `detail` and the `instance`. Whatever the exception says belongs in the log.
 
 ## Errors That Don't Come from Your Code
 
