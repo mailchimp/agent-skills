@@ -93,7 +93,7 @@ Content-Type: application/problem+json
 
 `pointer` is a JSON Pointer ([RFC 6901](https://www.rfc-editor.org/rfc/rfc6901.txt)) into the request body, which is the form RFC 9457 uses in its own example. It locates a nested field or an array element without ambiguity, where a bare field name such as `email` doesn't say which object it belongs to. For a query or header parameter, name it in a separate key such as `parameter`.
 
-The Marketing API does the same with an `errors` list whose entries carry `field` and `message`, as its "Invalid Resource" example shows. Whichever key names you choose, use them on every endpoint.
+The Mailchimp Marketing API does the same with an `errors` list whose entries carry `field` and `message`, as its "Invalid Resource" example shows. Whichever key names you choose, use them on every endpoint.
 
 When the failures don't share a type, such as an invalid field and a suspended account, return the one the client has to resolve first. Don't invent a container type that wraps unrelated problems, and don't use `207`.
 
