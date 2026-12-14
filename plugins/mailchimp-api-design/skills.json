@@ -11,6 +11,10 @@
     {
       "name": "design-pagination",
       "summary": "Designing a list endpoint: how a client asks for a page and gets the next one, page size limits, sort order, and what the response says about the whole collection."
+    },
+    {
+      "name": "choose-media-types",
+      "summary": "Deciding what an API puts in Content-Type and how it handles Accept: a media type for its own JSON, alternate formats such as CSV, and requests for a format it doesn't have."
     }
   ]
 }

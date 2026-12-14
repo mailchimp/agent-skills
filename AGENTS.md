@@ -29,6 +29,7 @@ For anything else about the Marketing API:
 | Defining how an API reports failures: status codes, one error body for every endpoint, stable error types, and validation errors that name every failing field. | [`design-error-responses`](https://raw.githubusercontent.com/mailchimp/agent-skills/main/plugins/mailchimp-api-design/skills/design-error-responses/SKILL.md) |
 | Laying out an API's resources: naming paths and fields, nesting, choosing identifiers, linking resources, and placing an operation that isn't a plain create, read, update, or delete. | [`name-resources-and-urls`](https://raw.githubusercontent.com/mailchimp/agent-skills/main/plugins/mailchimp-api-design/skills/name-resources-and-urls/SKILL.md) |
 | Designing a list endpoint: how a client asks for a page and gets the next one, page size limits, sort order, and what the response says about the whole collection. | [`design-pagination`](https://raw.githubusercontent.com/mailchimp/agent-skills/main/plugins/mailchimp-api-design/skills/design-pagination/SKILL.md) |
+| Deciding what an API puts in Content-Type and how it handles Accept: a media type for its own JSON, alternate formats such as CSV, and requests for a format it doesn't have. | [`choose-media-types`](https://raw.githubusercontent.com/mailchimp/agent-skills/main/plugins/mailchimp-api-design/skills/choose-media-types/SKILL.md) |
 <!-- skills:mailchimp-api-design:end -->
 
 ## When You're Contributing to This Repository
