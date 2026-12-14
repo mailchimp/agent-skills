@@ -3,6 +3,10 @@
     {
       "name": "design-error-responses",
       "summary": "Defining how an API reports failures: status codes, one error body for every endpoint, stable error types, and validation errors that name every failing field."
+    },
+    {
+      "name": "name-resources-and-urls",
+      "summary": "Laying out an API's resources: naming paths and fields, nesting, choosing identifiers, linking resources, and placing an operation that isn't a plain create, read, update, or delete."
     }
   ]
 }

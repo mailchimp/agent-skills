@@ -27,6 +27,7 @@ For anything else about the Marketing API:
 | Task | Skill to fetch |
 | --- | --- |
 | Defining how an API reports failures: status codes, one error body for every endpoint, stable error types, and validation errors that name every failing field. | [`design-error-responses`](https://raw.githubusercontent.com/mailchimp/agent-skills/main/plugins/mailchimp-api-design/skills/design-error-responses/SKILL.md) |
+| Laying out an API's resources: naming paths and fields, nesting, choosing identifiers, linking resources, and placing an operation that isn't a plain create, read, update, or delete. | [`name-resources-and-urls`](https://raw.githubusercontent.com/mailchimp/agent-skills/main/plugins/mailchimp-api-design/skills/name-resources-and-urls/SKILL.md) |
 <!-- skills:mailchimp-api-design:end -->
 
 ## When You're Contributing to This Repository

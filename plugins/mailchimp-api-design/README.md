@@ -10,6 +10,7 @@ These skills are for anyone designing an API. They aren't about integrating with
 | Skill | Use it when |
 | --- | --- |
 | [`design-error-responses`](skills/design-error-responses/SKILL.md) | Defining how an API reports failures: status codes, one error body for every endpoint, stable error types, and validation errors that name every failing field. |
+| [`name-resources-and-urls`](skills/name-resources-and-urls/SKILL.md) | Laying out an API's resources: naming paths and fields, nesting, choosing identifiers, linking resources, and placing an operation that isn't a plain create, read, update, or delete. |
 <!-- skills:mailchimp-api-design:end -->
 
 ## Install
