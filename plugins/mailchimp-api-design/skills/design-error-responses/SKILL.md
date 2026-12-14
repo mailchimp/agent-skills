@@ -34,9 +34,9 @@ Content-Type: application/problem+json
 | `title` | People | A short summary of the type. It MUST be the same for every occurrence of that type. |
 | `status` | Both | It MUST be a status code registered with IANA, and it MUST equal the code on the HTTP status line. |
 | `detail` | People | What went wrong in this occurrence and what would fix it. It MUST NOT be written for a program to parse. |
-| `instance` | Support | An opaque identifier for this occurrence. Its format MUST NOT carry meaning. |
+| `instance` | Support | The unique identifier for the request, sent as a bare value. Its format MUST NOT carry meaning. |
 
-A problem details object MUST NOT have a `code` member, or any other member that says what kind of problem occurred. That is the job of `type`, and with two identifiers, clients branch on whichever they saw first, so both become permanent.
+A problem details object MUST NOT have a top-level `code` member, or any other top-level member that says what kind of problem occurred. That is the job of `type`, and with two identifiers, clients branch on whichever they saw first, so both become permanent.
 
 Define the shape once, in shared middleware or a base exception handler, so that an endpoint can't return anything else. In an OpenAPI document, define one `Problem` schema and reference it from every error response.
 
@@ -44,14 +44,16 @@ The Mailchimp Marketing API reports errors this way. Its [Errors](https://mailch
 
 ## Make `instance` an Opaque Identifier
 
-RFC 9457 defines `instance` as a URI reference, and many designs fill it with the request path or a URL. Neither identifies the occurrence: every failed call to `/rentals` has the same path. Use an identifier that is unique to the request, the way the Mailchimp Marketing API does, and follow these rules:
+`instance` is the unique identifier for the request, and nothing more. RFC 9457 defines it as a URI reference, which leads designs to fill it with the request path, a URL, or a `urn:uuid:` value. Don't use any of those. Send the bare identifier, as the Mailchimp Marketing API does:
 
-- Generate one identifier per request and carry it through every service the request reaches. Write it to every log entry for that request.
-- Put that identifier in `instance`. A developer who reports a problem quotes it, and it leads to the log entries for that one request.
+```json
+"instance": "3b4dcb40-0b6b-4820-bfaa-41267b3826ea"
+```
+
+- Generate one identifier per request and propagate it through the whole life of the request: every service, queue, and job the request reaches. Each of them writes it to its log entries, so that one search returns every log for the request, whichever systems handled it.
+- Put that identifier in `instance`, with no scheme, host, path, or prefix around it. A developer who reports a problem quotes it, and you search for it.
 - Document that the value is opaque. Clients MUST NOT parse it, and its format MUST NOT be construed as having any meaning, so that you can change how it is generated.
 - Don't add a second member, such as `request_id` or `trace_id`, that carries the same value.
-
-An identifier such as `3b4dcb40-0b6b-4820-bfaa-41267b3826ea` is still a valid URI reference, so the object continues to validate against the JSON Schema in RFC 9457.
 
 ## Choose the Status Code First
 
@@ -106,9 +108,9 @@ Content-Type: application/problem+json
 }
 ```
 
-Each entry has a `pointer` and a `detail`, and like the object around it, it MUST NOT have a `code`. When clients need to tell kinds of validation failure apart, give those failures their own problem `type`.
+The members of each entry are yours to choose, and the rules for the top-level object don't apply to them. An entry may carry its own `code`, for example, so that a client can tell a missing value from one that is out of range. This example uses `pointer` and `detail`, which is the form RFC 9457 uses in its own example.
 
-`pointer` is a JSON Pointer ([RFC 6901](https://www.rfc-editor.org/rfc/rfc6901.txt)) into the request body, which is the form RFC 9457 uses in its own example. It locates a nested field or an array element without ambiguity, where a bare field name such as `email` doesn't say which object it belongs to. For a query or header parameter, name it in a separate key such as `parameter`.
+`pointer` is a JSON Pointer ([RFC 6901](https://www.rfc-editor.org/rfc/rfc6901.txt)) into the request body. It locates a nested field or an array element without ambiguity, where a bare field name such as `email` doesn't say which object it belongs to. For a query or header parameter, name it in a separate key such as `parameter`.
 
 The Mailchimp Marketing API does the same with an `errors` list whose entries carry `field` and `message`, as its "Invalid Resource" example shows. Whichever key names you choose, use them on every endpoint.
 
@@ -136,8 +138,8 @@ A load balancer, gateway, or content delivery network in front of the API produc
 - Every `4xx` and `5xx` response, including the framework's fallbacks, is `application/problem+json` with the same members.
 - No error is returned with a `2xx` status, and `status` in the body is a registered code that matches the status line.
 - Each problem type is an absolute URI that is documented and treated as part of the API's contract. Where `type` is `about:blank` or absent, `title` is the reason phrase for the status code.
-- No response has a `code` member, at the top level or in a validation entry.
-- `instance` is an opaque identifier that is unique to the request and appears in the logs. No other member repeats it.
+- No problem details object has a top-level `code` member.
+- `instance` is the bare, opaque identifier for the request, with no URL, path, or `urn:` prefix, and it appears in the logs. No other member repeats it.
 - Validation responses list every failing field, each with a pointer to its location.
 - No stack trace, query, or internal name appears in any member, and nothing in `detail` is meant to be parsed.
 - Errors generated by the gateway or proxy use the same format, or the documentation says which ones don't.
