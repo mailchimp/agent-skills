@@ -2,8 +2,8 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "mailchimp-api-design",
   "displayName": "Mailchimp API Design",
-  "version": "0.1.0",
-  "description": "Skills for designing and building RESTful APIs, drawn from how Mailchimp designs its public APIs.",
+  "version": "1.0.0",
+  "description": "Skills for designing RESTful APIs: errors, resource names, pagination, media types, idempotency, and OpenAPI, drawn from how Mailchimp designs its APIs.",
   "author": {
     "name": "Mailchimp",
     "url": "https://mailchimp.com/developer/"
@@ -17,5 +17,11 @@
     "openapi",
     "http"
   ],
-  "logo": "assets/logo.png"
+  "logo": "assets/logo.png",
+  "category": "Developer Tools",
+  "suggestedPrompts": [
+    "Review this API's OpenAPI description and grade its design.",
+    "Design consistent error responses for my REST API.",
+    "Add pagination to this list endpoint."
+  ]
 }

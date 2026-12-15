@@ -1,7 +1,8 @@
 name: Release
 
-# Releases a plugin when its version in plugin.json changes on main
-# (see "Releasing" in CONTRIBUTING.md).
+# Releases the repository when the version in its plugin.json files changes
+# on main: tags X.Y.Z and moves the vX branch to it (see "Releasing" in
+# CONTRIBUTING.md).
 on:
   push:
     branches: [main]
@@ -12,15 +13,24 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
   release:
     runs-on: ubuntu-latest
     permissions:
       contents: write
     outputs:
-      docs-site: ${{ steps.release.outputs.docs-site }}
+      released: ${{ steps.release.outputs.released }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          # GITHUB_TOKEN can't move a branch past a change to a workflow file
+          # (see "Releasing" in CONTRIBUTING.md).
+          token: ${{ secrets.RELEASE_TOKEN || github.token }}
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
@@ -28,28 +38,42 @@ jobs:
         run: |
           python3 scripts/sync_manifests.py --check
           python3 scripts/validate.py
-      - name: Release each plugin version that has no release
+      - name: Tag and release the version if it has no release
         id: release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          docs_site=false
-          while IFS=$'\t' read -r tag plugin version on_docs_site; do
-            if gh release view "$tag" >/dev/null 2>&1; then
-              echo "$tag is already released."
-              continue
+          version="$(python3 scripts/version.py)"
+          if gh release view "$version" >/dev/null 2>&1; then
+            echo "$version is already released."
+            echo "released=false" >> "$GITHUB_OUTPUT"
+          else
+            prerelease=()
+            if [[ "$version" == *-* ]]; then
+              prerelease=(--prerelease)
             fi
-            gh release create "$tag" --target "$GITHUB_SHA" --title "$plugin $version" --generate-notes
-            if [ "$on_docs_site" = "true" ]; then
-              docs_site=true
-            fi
-          done < <(python3 scripts/release_tags.py)
-          echo "docs-site=$docs_site" >> "$GITHUB_OUTPUT"
+            gh release create "$version" --target "$GITHUB_SHA" --title "$version" \
+              --generate-notes "${prerelease[@]}"
+            echo "released=true" >> "$GITHUB_OUTPUT"
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      # A plain push only fast-forwards, so vX never loses a release. A
+      # pre-release doesn't move it. Rerunning after a failed push is safe.
+      - name: Move the major version branch to the release
+        env:
+          VERSION: ${{ steps.release.outputs.version }}
+        run: |
+          if [[ "$VERSION" == *-* ]]; then
+            echo "$VERSION is a pre-release; no branch moves."
+            exit 0
+          fi
+          git fetch --quiet origin "refs/tags/$VERSION:refs/tags/$VERSION"
+          git push origin "refs/tags/$VERSION^{commit}:refs/heads/v${VERSION%%.*}"
 
   # A release made with the workflow's own token starts no other workflow,
   # so the docs site sync is called from here.
   sync-docs-site:
     needs: release
-    if: needs.release.outputs.docs-site == 'true'
+    if: needs.release.outputs.released == 'true'
     uses: ./.github/workflows/sync-docs-site.yml
     secrets: inherit

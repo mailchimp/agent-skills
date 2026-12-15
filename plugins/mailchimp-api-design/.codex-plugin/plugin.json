@@ -1,0 +1,40 @@
+{
+  "name": "mailchimp-api-design",
+  "version": "1.0.0",
+  "description": "Skills for designing RESTful APIs: errors, resource names, pagination, media types, idempotency, and OpenAPI, drawn from how Mailchimp designs its APIs.",
+  "author": {
+    "name": "Mailchimp",
+    "url": "https://mailchimp.com/developer/"
+  },
+  "homepage": "https://mailchimp.com/developer/",
+  "repository": "https://github.com/mailchimp/agent-skills",
+  "license": "Apache-2.0",
+  "keywords": [
+    "api-design",
+    "rest",
+    "openapi",
+    "http"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Mailchimp API Design",
+    "shortDescription": "Skills for designing RESTful APIs: errors, resource names, pagination, media types, idempotency, and OpenAPI, drawn from how Mailchimp designs its APIs.",
+    "longDescription": "Opinionated guidance for designing RESTful APIs, based on the rules Mailchimp follows for its public APIs. The skills cover error responses, resource names and URLs, pagination, media types, idempotent requests, and OpenAPI descriptions. A review skill grades an existing API against all of them and lists the changes that would raise each grade.",
+    "developerName": "Mailchimp",
+    "category": "Developer Tools",
+    "websiteURL": "https://mailchimp.com",
+    "supportURL": "https://mailchimp.com/help/",
+    "privacyPolicyURL": "https://mailchimp.com/legal/privacy/",
+    "termsOfServiceURL": "https://mailchimp.com/legal/",
+    "defaultPrompt": [
+      "Review this API's OpenAPI description and grade its design.",
+      "Design consistent error responses for my REST API.",
+      "Add pagination to this list endpoint."
+    ],
+    "brandColor": "#231E15",
+    "brandColorDark": "#FFE01B",
+    "logo": "./assets/logo-unpadded.png",
+    "logoDark": "./assets/logo-dark.png",
+    "composerIcon": "./assets/logo-unpadded.png"
+  }
+}

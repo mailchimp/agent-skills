@@ -91,75 +91,75 @@ class TestRepository(RepoCopy):
 
     def test_valid_skill_passes(self):
         before = int(re.search(r"(\d+) skills", self.validate().stdout).group(1))
-        self.add_skill("mailchimp-marketing", "do-a-thing")
+        self.add_skill("mailchimp-marketing-api", "do-a-thing")
         result = self.validate()
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn(f"{before + 1} skills", result.stdout)
 
     def test_skill_without_eval_case_warns_but_passes(self):
-        self.add_skill("mailchimp-marketing", "do-a-thing")
+        self.add_skill("mailchimp-marketing-api", "do-a-thing")
         self.assertIn("skill 'do-a-thing' has no eval case", self.validate().stdout)
-        (self.root / "plugins/mailchimp-marketing/evals/do-a-thing-basic").mkdir(parents=True)
+        (self.root / "plugins/mailchimp-marketing-api/evals/do-a-thing-basic").mkdir(parents=True)
         self.assertNotIn("skill 'do-a-thing' has no eval case", self.validate().stdout)
 
 
 class TestSkillChecks(RepoCopy):
     def test_name_must_match_directory(self):
-        self.add_skill("mailchimp-marketing", "do-a-thing", GOOD_SKILL.format(name="other-name"))
+        self.add_skill("mailchimp-marketing-api", "do-a-thing", GOOD_SKILL.format(name="other-name"))
         self.assertFails("does not match directory")
 
     def test_invalid_name(self):
-        self.add_skill("mailchimp-marketing", "Bad_Name")
+        self.add_skill("mailchimp-marketing-api", "Bad_Name")
         self.assertFails("invalid skill name")
 
     def test_description_required(self):
-        self.add_skill("mailchimp-marketing", "do-a-thing", "---\nname: do-a-thing\n---\n\nBody.\n")
+        self.add_skill("mailchimp-marketing-api", "do-a-thing", "---\nname: do-a-thing\n---\n\nBody.\n")
         self.assertFails("`description` is required")
 
     def test_description_length_limit(self):
         text = f"---\nname: do-a-thing\ndescription: {'x' * 1025}\n---\n\nBody.\n"
-        self.add_skill("mailchimp-marketing", "do-a-thing", text)
+        self.add_skill("mailchimp-marketing-api", "do-a-thing", text)
         self.assertFails("the limit is 1024")
 
     def test_missing_frontmatter(self):
-        self.add_skill("mailchimp-marketing", "do-a-thing", "# No frontmatter\n")
+        self.add_skill("mailchimp-marketing-api", "do-a-thing", "# No frontmatter\n")
         self.assertFails("missing YAML frontmatter")
 
     def test_link_leaving_the_skill_folder_rejected(self):
         text = GOOD_SKILL.format(name="do-a-thing") + "\nSee [more](../other/SKILL.md).\n"
-        self.add_skill("mailchimp-marketing", "do-a-thing", text)
+        self.add_skill("mailchimp-marketing-api", "do-a-thing", text)
         self.assertFails("leaves the skill folder")
 
     def test_link_to_file_in_skill_folder_allowed(self):
         text = GOOD_SKILL.format(name="do-a-thing") + "\nSee [errors](references/errors.md#codes).\n"
-        sdir = self.add_skill("mailchimp-marketing", "do-a-thing", text)
+        sdir = self.add_skill("mailchimp-marketing-api", "do-a-thing", text)
         (sdir / "references").mkdir()
         (sdir / "references" / "errors.md").write_text("# Errors\n\nBack to [the skill](../SKILL.md).\n")
         self.assertEqual(self.validate().returncode, 0)
 
     def test_link_to_missing_file_rejected(self):
         text = GOOD_SKILL.format(name="do-a-thing") + "\nSee [errors](references/errors.md).\n"
-        self.add_skill("mailchimp-marketing", "do-a-thing", text)
+        self.add_skill("mailchimp-marketing-api", "do-a-thing", text)
         self.assertFails("does not exist")
 
     def test_link_from_reference_file_leaving_skill_rejected(self):
-        sdir = self.add_skill("mailchimp-marketing", "do-a-thing")
+        sdir = self.add_skill("mailchimp-marketing-api", "do-a-thing")
         (sdir / "references").mkdir()
         (sdir / "references" / "errors.md").write_text("See [x](../../other/SKILL.md).\n")
         self.assertFails("leaves the skill folder")
 
     def test_root_relative_link_rejected(self):
         text = GOOD_SKILL.format(name="do-a-thing") + "\nSee [more](/developer/marketing/).\n"
-        self.add_skill("mailchimp-marketing", "do-a-thing", text)
+        self.add_skill("mailchimp-marketing-api", "do-a-thing", text)
         self.assertFails("root-relative link")
 
     def test_links_inside_code_are_ignored(self):
         text = GOOD_SKILL.format(name="do-a-thing") + "\n```md\n[x](./relative.md)\n```\n"
-        self.add_skill("mailchimp-marketing", "do-a-thing", text)
+        self.add_skill("mailchimp-marketing-api", "do-a-thing", text)
         self.assertEqual(self.validate().returncode, 0)
 
     def test_skill_must_be_listed_in_skills_json(self):
-        self.add_skill("mailchimp-marketing", "do-a-thing", listed=False)
+        self.add_skill("mailchimp-marketing-api", "do-a-thing", listed=False)
         self.assertFails("skill 'do-a-thing' is on disk but not listed")
 
     def test_listed_skill_must_exist(self):
@@ -171,17 +171,17 @@ class TestSkillChecks(RepoCopy):
         self.assertFails("skill 'ghost-skill' is listed but does not exist")
 
     def test_listed_skill_needs_a_summary(self):
-        self.add_skill("mailchimp-marketing", "do-a-thing")
+        self.add_skill("mailchimp-marketing-api", "do-a-thing")
         self.edit_json(
-            "plugins/mailchimp-marketing/skills.json",
+            "plugins/mailchimp-marketing-api/skills.json",
             lambda d: d["skills"][-1].update(summary=""),
         )
         self.assertFails("skill 'do-a-thing' needs a one-sentence `summary`")
 
     def test_skills_tables_are_generated_from_skills_json(self):
-        self.add_skill("mailchimp-marketing", "do-a-thing")
+        self.add_skill("mailchimp-marketing-api", "do-a-thing")
         self.add_skill("mailchimp-api-design", "design-a-thing")
-        readme = (self.root / "plugins/mailchimp-marketing/README.md").read_text()
+        readme = (self.root / "plugins/mailchimp-marketing-api/README.md").read_text()
         self.assertIn("| [`do-a-thing`](skills/do-a-thing/SKILL.md) | Summary of do-a-thing. |", readme)
         agents = (self.root / "AGENTS.md").read_text()
         self.assertIn(
@@ -193,7 +193,7 @@ class TestSkillChecks(RepoCopy):
         self.assertNotIn("The `mailchimp-api-design` plugin has no skills.", agents)
 
     def test_skills_table_edited_by_hand_is_stale(self):
-        readme = self.root / "plugins/mailchimp-marketing/README.md"
+        readme = self.root / "plugins/mailchimp-marketing-api/README.md"
         readme.write_text(readme.read_text().replace("| Skill | Use it when |", "| Skill | When |"))
         self.assertFails("skills table is out of date with skills.json")
         self.assertEqual(self.run_script("sync_manifests.py", "--check").returncode, 1)
@@ -224,7 +224,7 @@ class TestSkillChecks(RepoCopy):
         self.assertFails("no checklist under `## Before You Ship`")
 
     def test_skill_names_are_unique_across_plugins(self):
-        self.add_skill("mailchimp-marketing", "do-a-thing")
+        self.add_skill("mailchimp-marketing-api", "do-a-thing")
         self.add_skill("mailchimp-api-design", "do-a-thing")
         self.assertFails("is also used in plugin")
 
@@ -252,25 +252,71 @@ class TestWorkflowChecks(RepoCopy):
 
 
 class TestManifestChecks(RepoCopy):
-    def test_version_change_without_sync_is_stale(self):
-        self.edit_json("plugins/mailchimp-api-design/plugin.json", lambda m: m.update(version="9.9.9"))
+    def test_description_change_without_sync_is_stale(self):
+        self.edit_json("plugins/mailchimp-api-design/plugin.json", lambda m: m.update(description="Changed."))
         self.assertEqual(self.run_script("sync_manifests.py", "--check").returncode, 1)
         self.assertFails("out of date with its source")
 
     def test_plugin_logo_copy_must_match_source(self):
-        (self.root / "plugins" / "mailchimp-api-design" / "assets" / "logo.png").write_bytes(b"not the logo")
-        self.assertEqual(self.run_script("sync_manifests.py", "--check").returncode, 1)
-        self.assertFails("run scripts/sync_manifests.py")
-        self.assertEqual(self.run_script("sync_manifests.py").returncode, 0)
-        self.assertEqual(self.validate().returncode, 0)
+        for name in ("logo.png", "logo-unpadded.png", "logo-dark.png"):
+            with self.subTest(name=name):
+                (self.root / "plugins" / "mailchimp-api-design" / "assets" / name).write_bytes(b"not the logo")
+                self.assertEqual(self.run_script("sync_manifests.py", "--check").returncode, 1)
+                self.assertFails("run scripts/sync_manifests.py")
+                self.assertEqual(self.run_script("sync_manifests.py").returncode, 0)
+                self.assertEqual(self.validate().returncode, 0)
 
     def test_sync_propagates_version_everywhere(self):
-        self.edit_json("plugins/mailchimp-api-design/plugin.json", lambda m: m.update(version="9.9.9"))
-        self.assertEqual(self.run_script("sync_manifests.py").returncode, 0)
+        self.assertEqual(self.run_script("version.py", "9.9.9").returncode, 0)
         self.assertEqual(self.validate().returncode, 0)
+        for plugin in ("mailchimp-marketing-api", "mailchimp-api-design"):
+            for rel in (".claude-plugin", ".cursor-plugin", ".antigravity-plugin"):
+                data = json.loads((self.root / "plugins" / plugin / rel / "plugin.json").read_text())
+                self.assertEqual(data["version"], "9.9.9", f"{plugin} {rel}")
+
+    def test_display_name_propagates_to_each_manifest(self):
+        self.edit_json("repo.config.json", lambda c: c["plugins"][1].update(displayName="Renamed Display"))
+        self.run_script("sync_manifests.py")
+        pdir = self.root / "plugins/mailchimp-api-design"
         for rel in (".claude-plugin", ".cursor-plugin", ".antigravity-plugin"):
-            data = json.loads((self.root / "plugins/mailchimp-api-design" / rel / "plugin.json").read_text())
-            self.assertEqual(data["version"], "9.9.9", rel)
+            self.assertEqual(json.loads((pdir / rel / "plugin.json").read_text())["displayName"], "Renamed Display", rel)
+        codex = json.loads((pdir / ".codex-plugin/plugin.json").read_text())
+        self.assertEqual(codex["interface"]["displayName"], "Renamed Display")
+        self.assertNotIn("$schema", codex)
+
+    def test_listing_details_propagate_to_each_manifest(self):
+        def change(c):
+            c["listing"]["supportURL"] = "https://example.com/support/"
+            c["plugins"][1].update(category="Productivity", prompts=["Try this."])
+        self.edit_json("repo.config.json", change)
+        self.run_script("sync_manifests.py")
+        pdir = self.root / "plugins/mailchimp-api-design"
+        manifest = lambda rel: json.loads((pdir / rel / "plugin.json").read_text())
+        codex = manifest(".codex-plugin")["interface"]
+        self.assertEqual(codex["supportURL"], "https://example.com/support/")
+        self.assertEqual(codex["category"], "Productivity")
+        self.assertEqual(codex["defaultPrompt"], ["Try this."])
+        self.assertEqual(manifest(".claude-plugin")["supportUrl"], "https://example.com/support/")
+        self.assertEqual(manifest(".cursor-plugin")["category"], "productivity")
+        self.assertEqual(manifest(".antigravity-plugin")["suggestedPrompts"], ["Try this."])
+
+    def test_every_manifest_points_at_the_plugin_logo(self):
+        pdir = self.root / "plugins/mailchimp-api-design"
+        manifest = lambda rel: json.loads((pdir / rel / "plugin.json").read_text())
+        unpadded = [
+            manifest(".claude-plugin")["icon"],
+            manifest(".cursor-plugin")["logo"],
+            manifest(".codex-plugin")["interface"]["logo"],
+            manifest(".codex-plugin")["interface"]["composerIcon"],
+        ]
+        padded = manifest(".antigravity-plugin")["logo"]
+        dark = manifest(".codex-plugin")["interface"]["logoDark"]
+        self.assertEqual(dark, "./assets/logo-dark.png")
+        for path in unpadded:
+            self.assertEqual(path.removeprefix("./"), "assets/logo-unpadded.png")
+        self.assertEqual(padded, "assets/logo.png")
+        for path in [*unpadded, padded, dark]:
+            self.assertTrue((pdir / path).is_file(), path)
 
     def test_renaming_marketplace_propagates_to_every_catalog(self):
         self.edit_json("repo.config.json", lambda c: c["marketplace"].update(name="renamed"))
@@ -289,7 +335,7 @@ class TestManifestChecks(RepoCopy):
 
     def test_api_design_must_not_bundle_mcp(self):
         shutil.copy(
-            self.root / "plugins/mailchimp-marketing/mcp.json",
+            self.root / "plugins/mailchimp-marketing-api/mcp.json",
             self.root / "plugins/mailchimp-api-design/mcp.json",
         )
         self.run_script("sync_manifests.py")
@@ -304,9 +350,9 @@ class TestDocsSiteBuild(RepoCopy):
     def setUp(self):
         super().setUp()
         self.out = Path(self.tmp.name) / "site" / "agent-skills"
-        self.add_skill("mailchimp-marketing", "plain-skill")
+        self.add_skill("mailchimp-marketing-api", "plain-skill")
         with_refs = self.add_skill(
-            "mailchimp-marketing", "skill-with-references",
+            "mailchimp-marketing-api", "skill-with-references",
             GOOD_SKILL.format(name="skill-with-references") + "\nSee [errors](references/errors.md).\n",
         )
         (with_refs / "references").mkdir()
@@ -343,7 +389,7 @@ class TestDocsSiteBuild(RepoCopy):
 
     def test_build_is_reproducible_and_drops_removed_skills(self):
         first = self.build()
-        shutil.rmtree(self.root / "plugins/mailchimp-marketing/skills/plain-skill")
+        shutil.rmtree(self.root / "plugins/mailchimp-marketing-api/skills/plain-skill")
         second = self.build()
         self.assertEqual(first["skill-with-references"], second["skill-with-references"])
         self.assertNotIn("plain-skill", second)
@@ -359,7 +405,7 @@ class TestDocsSiteBuild(RepoCopy):
         self.assertIn("differs: plain-skill/SKILL.md", check().stdout)
         self.build()
         # A skill changed here without rebuilding leaves a stale index.
-        with open(self.root / "plugins/mailchimp-marketing/skills/plain-skill/SKILL.md", "a") as fh:
+        with open(self.root / "plugins/mailchimp-marketing-api/skills/plain-skill/SKILL.md", "a") as fh:
             fh.write("changed in this repository\n")
         result = check()
         self.assertEqual(result.returncode, 1)
@@ -429,17 +475,52 @@ metadata:
         self.assertTrue((self.out / "keep.txt").exists())
 
 
-class TestReleaseTags(RepoCopy):
-    def test_one_tag_per_plugin_from_its_version(self):
-        self.edit_json("plugins/mailchimp-api-design/plugin.json", lambda m: m.update(version="2.3.4"))
-        result = self.run_script("release_tags.py")
-        self.assertEqual(result.returncode, 0, result.stderr)
-        rows = [line.split("\t") for line in result.stdout.splitlines()]
-        version = json.loads((self.root / "plugins/mailchimp-marketing/plugin.json").read_text())["version"]
-        self.assertEqual(rows, [
-            [f"mailchimp-marketing-v{version}", "mailchimp-marketing", version, "true"],
-            ["mailchimp-api-design-v2.3.4", "mailchimp-api-design", "2.3.4", "false"],
-        ])
+class TestVersion(RepoCopy):
+    PLUGINS = ("mailchimp-marketing-api", "mailchimp-api-design")
+
+    def version_of(self, plugin: str) -> str:
+        return json.loads((self.root / "plugins" / plugin / "plugin.json").read_text())["version"]
+
+    def set_all(self, version: str) -> None:
+        for plugin in self.PLUGINS:
+            self.edit_json(f"plugins/{plugin}/plugin.json", lambda m: m.update(version=version))
+        self.run_script("sync_manifests.py")
+
+    def test_prints_the_shared_version(self):
+        self.set_all("2.3.4")
+        result = self.run_script("version.py")
+        self.assertEqual((result.returncode, result.stdout), (0, "2.3.4\n"), result.stderr)
+
+    def test_bumps_every_plugin_and_syncs(self):
+        self.set_all("1.4.2")
+        for part, expected in (("patch", "1.4.3"), ("minor", "1.5.0"), ("major", "2.0.0")):
+            result = self.run_script("version.py", part)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertEqual([self.version_of(p) for p in self.PLUGINS], [expected, expected])
+        self.assertEqual(self.run_script("sync_manifests.py", "--check").returncode, 0)
+        self.assertEqual(self.validate().returncode, 0)
+
+    def test_sets_an_exact_version(self):
+        self.assertEqual(self.run_script("version.py", "3.0.0-rc.1").returncode, 0)
+        self.assertEqual([self.version_of(p) for p in self.PLUGINS], ["3.0.0-rc.1", "3.0.0-rc.1"])
+
+    def test_refuses_to_bump_from_a_pre_release(self):
+        self.set_all("2.0.0-rc.1")
+        result = self.run_script("version.py", "patch")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("pre-release", result.stderr)
+        self.assertEqual(self.version_of("mailchimp-api-design"), "2.0.0-rc.1")
+
+    def test_rejects_a_version_that_is_not_semver(self):
+        self.assertEqual(self.run_script("version.py", "2026.12").returncode, 2)
+
+    def test_plugins_with_different_versions_are_rejected(self):
+        self.edit_json("plugins/mailchimp-api-design/plugin.json", lambda m: m.update(version="9.9.9"))
+        self.run_script("sync_manifests.py")
+        self.assertFails("every plugin.json must have the same version")
+        result = self.run_script("version.py")
+        self.assertEqual(result.returncode, 1)
+        self.assertIn("different versions", result.stderr)
 
 
 class TestHelpers(unittest.TestCase):
@@ -486,13 +567,13 @@ class TestGuardHook(RepoCopy):
 
     def test_relative_path_is_resolved_against_cwd(self):
         result = self.guard(
-            {"file_path": "plugins/mailchimp-marketing/.cursor-plugin/plugin.json"},
+            {"file_path": "plugins/mailchimp-marketing-api/.cursor-plugin/plugin.json"},
             cwd=str(self.root),
         )
         self.assertEqual(result.returncode, 2)
 
     def test_generated_logo_copy_is_denied(self):
-        result = self.guard({"file_path": str(self.root / "plugins" / "mailchimp-marketing" / "assets" / "logo.png")})
+        result = self.guard({"file_path": str(self.root / "plugins" / "mailchimp-marketing-api" / "assets" / "logo.png")})
         self.assertEqual(result.returncode, 2)
 
     def test_generated_rubric_is_denied(self):
@@ -501,7 +582,7 @@ class TestGuardHook(RepoCopy):
         self.assertEqual(result.returncode, 2)
 
     def test_edit_to_source_is_allowed(self):
-        result = self.guard({"file_path": str(self.root / "plugins" / "mailchimp-marketing" / "plugin.json")})
+        result = self.guard({"file_path": str(self.root / "plugins" / "mailchimp-marketing-api" / "plugin.json")})
         self.assertEqual(result.returncode, 0)
 
     def test_event_without_a_path_is_allowed(self):

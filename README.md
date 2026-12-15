@@ -4,7 +4,7 @@ Agent skills and plugins from Mailchimp, for AI coding agents.
 
 | Plugin | What it's for |
 | --- | --- |
-| [`mailchimp-marketing`](plugins/mailchimp-marketing) | Building integrations with the Mailchimp Marketing API. Bundles the Mailchimp developer docs MCP server, which searches the public docs and needs no Mailchimp credential. |
+| [`mailchimp-marketing-api`](plugins/mailchimp-marketing-api) | Building integrations with the Mailchimp Marketing API. Bundles the Mailchimp developer docs MCP server, which searches the public docs and needs no Mailchimp credential. |
 | [`mailchimp-api-design`](plugins/mailchimp-api-design) | Designing and building RESTful APIs. Not specific to Mailchimp integrations, and bundles no MCP server. |
 
 A skill is a folder with a `SKILL.md` file in the open [Agent Skills](https://agentskills.io/specification) format. Your agent loads a skill only when the task calls for it.
@@ -47,13 +47,13 @@ The Marketing API skills are also published on the docs site, and this install p
 npx skills add https://mailchimp.com/developer
 ```
 
-It installs the same skills, with the same names, as the `mailchimp-marketing` plugin.
+It installs the same skills, with the same names, as the `mailchimp-marketing-api` plugin.
 
 ### Claude Code
 
 ```
 /plugin marketplace add mailchimp/agent-skills
-/plugin install mailchimp-marketing@mailchimp
+/plugin install mailchimp-marketing-api@mailchimp
 /plugin install mailchimp-api-design@mailchimp
 ```
 
@@ -83,7 +83,7 @@ copilot plugin marketplace add mailchimp/agent-skills
 ```
 
 ```bash
-copilot plugin install mailchimp-marketing@mailchimp
+copilot plugin install mailchimp-marketing-api@mailchimp
 ```
 
 ```bash
@@ -94,7 +94,7 @@ Inside a Copilot CLI session, the same commands work as `/plugin ...`.
 
 ### Antigravity
 
-Antigravity replaces Gemini CLI. Install the `mailchimp-marketing` plugin, with its skills and the docs MCP server, straight from this repository:
+Antigravity replaces Gemini CLI. Install the `mailchimp-marketing-api` plugin, with its skills and the docs MCP server, straight from this repository:
 
 ```bash
 agy plugin install https://github.com/mailchimp/agent-skills
@@ -134,6 +134,22 @@ Devin Desktop can also run Claude, Codex, and OpenCode through the Agent Client 
 
 Point the agent at [AGENTS.md](AGENTS.md), or copy it into your project. It lists each skill with a URL the agent can fetch when it needs one.
 
+### Pinning a Version
+
+Releases are tagged with their version, such as `1.0.0`, and the `v1` branch always points at the latest 1.x release. `main` can be ahead of both. Where an agent accepts a ref, add one to the repository:
+
+```bash
+claude plugin marketplace add mailchimp/agent-skills#v1
+```
+
+```bash
+codex plugin marketplace add mailchimp/agent-skills --ref v1
+```
+
+```bash
+npx skills add mailchimp/agent-skills@1.0.0
+```
+
 ## Repository Layout
 
 ```
@@ -145,15 +161,16 @@ plugins/<plugin>/skills/<skill>/references/  Longer material a skill links to (o
 plugins/<plugin>/evals/                 Behavior evals for the plugin's skills
 plugins/<plugin>/.claude-plugin/        Claude Code manifest (generated)
 plugins/<plugin>/.cursor-plugin/        Cursor manifest (generated)
+plugins/<plugin>/.codex-plugin/         Codex display details (generated)
 plugins/<plugin>/.antigravity-plugin/   Antigravity manifest (generated)
 plugins/<plugin>/mcp_config.json        Antigravity MCP servers (generated)
-plugins/<plugin>/assets/logo.png        Copy of the logo for Antigravity (generated)
+plugins/<plugin>/assets/logo*.png       Copies of the logos the manifests point at (generated)
 .claude-plugin/marketplace.json         Claude Code and Copilot catalog (generated)
 .agents/plugins/marketplace.json        Codex catalog (generated)
 .cursor-plugin/marketplace.json         Cursor catalog (generated)
 .antigravity-plugin/, mcp_config.json   Antigravity plugin for URL installs (generated)
 assets/                                 Logo source and exported PNGs
-repo.config.json                        Marketplace name, owner, plugin list, logo
+repo.config.json                        Marketplace name, owner, plugin list, logos
 .agents/rules/                          Writing rules for agents working in this repository
 scripts/                                Sync, validation, and docs site publishing tooling
 tests/                                  Tests for the tooling; see tests/README.md

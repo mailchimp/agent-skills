@@ -6,14 +6,14 @@ This file is fallback guidance for agents that don't load Agent Skills. If your 
 
 Before you write code for one of the tasks below, fetch the matching skill and follow it. Each one covers a case where the approach that seems correct causes a problem, such as adding contacts without their consent.
 
-<!-- skills:mailchimp-marketing:start -->
+<!-- skills:mailchimp-marketing-api:start -->
 | Task | Skill to fetch |
 | --- | --- |
 | Adding or updating contacts from a signup form, checkout, or CRM sync, when the write has to record what the person chose without overwriting consent they already gave. | [`set-consent-correctly`](https://mailchimp.com/developer/.well-known/agent-skills/set-consent-correctly/SKILL.md) |
 | Implementing OAuth 2 to connect other people's Mailchimp accounts: the authorize redirect, the callback and code exchange, and token storage per account. | [`set-up-oauth`](https://mailchimp.com/developer/.well-known/agent-skills/set-up-oauth/SKILL.md) |
 | Creating a webhook, verifying delivery signatures, and keeping a handler that survives duplicate deliveries without echoing its own writes back into the audience. | [`subscribe-to-webhooks`](https://mailchimp.com/developer/.well-known/agent-skills/subscribe-to-webhooks/SKILL.md) |
 | Running a job too large for one request: choosing between the bulk endpoints, polling a batch without hitting the connection limit, and telling a partial failure from a success. | [`run-bulk-jobs`](https://mailchimp.com/developer/.well-known/agent-skills/run-bulk-jobs/SKILL.md) |
-<!-- skills:mailchimp-marketing:end -->
+<!-- skills:mailchimp-marketing-api:end -->
 
 For anything else about the Marketing API:
 

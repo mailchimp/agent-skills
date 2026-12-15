@@ -1,7 +1,8 @@
 {
   "name": "mailchimp-api-design",
-  "version": "0.1.0",
-  "description": "Skills for designing and building RESTful APIs, drawn from how Mailchimp designs its public APIs.",
+  "displayName": "Mailchimp API Design",
+  "version": "1.0.0",
+  "description": "Skills for designing RESTful APIs: errors, resource names, pagination, media types, idempotency, and OpenAPI, drawn from how Mailchimp designs its APIs.",
   "author": {
     "name": "Mailchimp",
     "url": "https://mailchimp.com/developer/"
@@ -14,5 +15,10 @@
     "rest",
     "openapi",
     "http"
-  ]
+  ],
+  "icon": "./assets/logo-unpadded.png",
+  "documentationUrl": "https://mailchimp.com/developer/",
+  "supportUrl": "https://mailchimp.com/help/",
+  "privacyPolicyUrl": "https://mailchimp.com/legal/privacy/",
+  "termsOfServiceUrl": "https://mailchimp.com/legal/"
 }

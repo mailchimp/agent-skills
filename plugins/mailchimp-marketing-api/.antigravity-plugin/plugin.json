@@ -1,0 +1,32 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "mailchimp-marketing-api",
+  "displayName": "Mailchimp Marketing API",
+  "version": "1.0.0",
+  "description": "Skills for developers building integrations with the Mailchimp Marketing API: contacts and consent, OAuth, webhooks, and bulk jobs.",
+  "author": {
+    "name": "Mailchimp",
+    "url": "https://mailchimp.com/developer/"
+  },
+  "homepage": "https://mailchimp.com/developer/marketing/build/ai-tools/agent-skills",
+  "repository": "https://github.com/mailchimp/agent-skills",
+  "license": "Apache-2.0",
+  "keywords": [
+    "mailchimp",
+    "marketing",
+    "email",
+    "sms",
+    "audiences",
+    "contacts",
+    "campaigns",
+    "automations",
+    "ecommerce"
+  ],
+  "logo": "assets/logo.png",
+  "category": "Developer Tools",
+  "suggestedPrompts": [
+    "Add a signup form that subscribes people to my Mailchimp audience without overwriting consent they already gave.",
+    "Let users connect their Mailchimp accounts to my app with OAuth.",
+    "Import 50,000 contacts into Mailchimp and report which ones failed."
+  ]
+}

@@ -1,9 +1,9 @@
 {
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
-  "name": "mailchimp-marketing",
+  "name": "mailchimp-marketing-api",
   "displayName": "Mailchimp Marketing API",
-  "version": "0.1.0",
-  "description": "Use the Mailchimp Marketing API to sync customer and ecommerce data with Mailchimp and to automate campaigns. Typical uses are integrations that connect to your users' Mailchimp accounts, agencies that run Mailchimp for clients, and automation of your own marketing.",
+  "version": "1.0.0",
+  "description": "Skills for developers building integrations with the Mailchimp Marketing API: contacts and consent, OAuth, webhooks, and bulk jobs.",
   "author": {
     "name": "Mailchimp",
     "url": "https://mailchimp.com/developer/"
@@ -23,5 +23,11 @@
     "ecommerce"
   ],
   "logo": "assets/app-icon-512x512.png",
-  "skills": "./plugins/mailchimp-marketing/skills"
+  "category": "Developer Tools",
+  "suggestedPrompts": [
+    "Add a signup form that subscribes people to my Mailchimp audience without overwriting consent they already gave.",
+    "Let users connect their Mailchimp accounts to my app with OAuth.",
+    "Import 50,000 contacts into Mailchimp and report which ones failed."
+  ],
+  "skills": "./plugins/mailchimp-marketing-api/skills"
 }

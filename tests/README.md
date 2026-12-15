@@ -22,7 +22,7 @@ When you add a check to `scripts/validate.py`, add a test that trips it.
 A skill is a set of instructions for a model, so the only real test is to give a model a task and look at what it does. The evals use Claude Code's [plugin evals](https://code.claude.com/docs/en/plugin-evals), which run each case twice, once with the plugin and once without, and report the difference. A skill that doesn't change the outcome isn't earning its place.
 
 ```bash
-tests/run-evals.sh mailchimp-marketing
+tests/run-evals.sh mailchimp-marketing-api
 ```
 
 This needs Claude Code 2.1.269 or later. Every run is a real model call on your own credential.

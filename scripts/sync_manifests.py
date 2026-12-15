@@ -2,7 +2,8 @@
 """Regenerate every derived manifest from its source of truth.
 
 Sources of truth:
-  repo.config.json            marketplace name, owner, repository, plugin list, logo
+  repo.config.json            marketplace name, owner, repository, plugin list and
+                              display names, logos
   plugins/<name>/skills.json  each skill's name and one-sentence summary
   plugins/<name>/plugin.json  plugin name, version, description
   plugins/<name>/mcp.json     plugin MCP servers
@@ -15,9 +16,10 @@ Generated (never edit by hand):
   .antigravity-plugin/plugin.json and mcp_config.json (repository root)
   plugins/<name>/.claude-plugin/plugin.json
   plugins/<name>/.cursor-plugin/plugin.json
+  plugins/<name>/.codex-plugin/plugin.json
   plugins/<name>/.antigravity-plugin/plugin.json
   plugins/<name>/mcp_config.json
-  plugins/<name>/assets/logo.png (a copy of the logo named in repo.config.json)
+  plugins/<name>/assets/logo.png, logo-unpadded.png, and logo-dark.png (copies of the logos)
   the rubric file named by `rubric` in repo.config.json
   the skills tables in plugins/<name>/README.md and AGENTS.md, between their
       `<!-- skills:<name>:start -->` and `<!-- skills:<name>:end -->` markers

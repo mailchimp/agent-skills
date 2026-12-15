@@ -1,13 +1,16 @@
 ---
 description: Generated manifests, catalogs, MCP configs, logos, and the review rubric are written by scripts/sync_manifests.py; edit their sources and run the script instead of editing them by hand
-globs: "**/marketplace.json,**/.claude-plugin/**,**/.cursor-plugin/**,**/.antigravity-plugin/**,**/mcp_config.json,**/assets/logo.png,**/review-api-design/references/rubric.md"
+globs: "**/marketplace.json,**/.claude-plugin/**,**/.cursor-plugin/**,**/.codex-plugin/**,**/.antigravity-plugin/**,**/mcp_config.json,**/assets/logo.png,**/assets/logo-unpadded.png,**/assets/logo-dark.png,**/review-api-design/references/rubric.md"
 paths:
   - "**/marketplace.json"
   - "**/.claude-plugin/**"
   - "**/.cursor-plugin/**"
+  - "**/.codex-plugin/**"
   - "**/.antigravity-plugin/**"
   - "**/mcp_config.json"
   - "**/assets/logo.png"
+  - "**/assets/logo-unpadded.png"
+  - "**/assets/logo-dark.png"
   - "**/review-api-design/references/rubric.md"
 alwaysApply: false
 ---
@@ -22,4 +25,4 @@ Find the source in the "Sources of Truth" table in `CONTRIBUTING.md`, edit it, a
 python3 scripts/sync_manifests.py
 ```
 
-A plugin's name, version, or description lives in `plugins/<plugin>/plugin.json`. The list of its skills and their summaries lives in `plugins/<plugin>/skills.json`, which also fills the skills tables in the plugin's `README.md` and in `AGENTS.md`; don't edit the text between their `<!-- skills:... -->` markers. Its MCP servers live in `plugins/<plugin>/mcp.json`. The marketplace name, owner, plugin list, and logo setting live in `repo.config.json`. Each rule in the `review-api-design` rubric lives in the `## Before You Ship` checklist of the skill it comes from.
+A plugin's name, version, or description lives in `plugins/<plugin>/plugin.json`. The list of its skills and their summaries lives in `plugins/<plugin>/skills.json`, which also fills the skills tables in the plugin's `README.md` and in `AGENTS.md`; don't edit the text between their `<!-- skills:... -->` markers. Its MCP servers live in `plugins/<plugin>/mcp.json`. The marketplace name, owner, plugin list, each plugin's display name, and the logo settings live in `repo.config.json`. Each rule in the `review-api-design` rubric lives in the `## Before You Ship` checklist of the skill it comes from.

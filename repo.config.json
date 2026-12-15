@@ -11,20 +11,36 @@
   },
   "plugins": [
     {
-      "name": "mailchimp-marketing",
+      "name": "mailchimp-marketing-api",
       "displayName": "Mailchimp Marketing API",
-      "codexCategory": "Coding"
+      "category": "Developer Tools",
+      "claudeCategory": "development",
+      "longDescription": "Guidance for code that calls the Mailchimp Marketing API. The skills cover adding and updating contacts without overwriting the consent they gave, connecting other people's Mailchimp accounts with OAuth 2, handling webhooks that may arrive more than once, and running jobs too large for one request. A bundled MCP server searches the Mailchimp developer documentation.",
+      "prompts": [
+        "Add a signup form that subscribes people to my Mailchimp audience without overwriting consent they already gave.",
+        "Let users connect their Mailchimp accounts to my app with OAuth.",
+        "Import 50,000 contacts into Mailchimp and report which ones failed."
+      ]
     },
     {
       "name": "mailchimp-api-design",
       "displayName": "Mailchimp API Design",
-      "codexCategory": "Coding"
+      "category": "Developer Tools",
+      "claudeCategory": "development",
+      "longDescription": "Opinionated guidance for designing RESTful APIs, based on the rules Mailchimp follows for its public APIs. The skills cover error responses, resource names and URLs, pagination, media types, idempotent requests, and OpenAPI descriptions. A review skill grades an existing API against all of them and lists the changes that would raise each grade.",
+      "prompts": [
+        "Review this API's OpenAPI description and grade its design.",
+        "Design consistent error responses for my REST API.",
+        "Add pagination to this list endpoint."
+      ]
     }
   ],
   "antigravity": {
-    "rootPlugin": "mailchimp-marketing"
+    "rootPlugin": "mailchimp-marketing-api"
   },
   "logo": "assets/app-icon-512x512.png",
+  "logoUnpadded": "assets/app-icon-unpadded-512x512.png",
+  "logoDark": "assets/app-icon-dark-unpadded-512x512.png",
   "rubric": {
     "plugin": "mailchimp-api-design",
     "skill": "review-api-design",
@@ -32,8 +48,17 @@
     "heading": "Before You Ship"
   },
   "docsSite": {
-    "plugins": ["mailchimp-marketing"],
+    "plugins": ["mailchimp-marketing-api"],
     "urlPrefix": "",
     "baseUrl": "https://mailchimp.com/developer/.well-known/agent-skills/"
+  },
+  "listing": {
+    "websiteURL": "https://mailchimp.com",
+    "documentationURL": "https://mailchimp.com/developer/",
+    "supportURL": "https://mailchimp.com/help/",
+    "privacyPolicyURL": "https://mailchimp.com/legal/privacy/",
+    "termsOfServiceURL": "https://mailchimp.com/legal/",
+    "brandColor": "#231E15",
+    "brandColorDark": "#FFE01B"
   }
 }
