@@ -45,7 +45,7 @@ Skill names are unique across the whole repository.
 
 ## Writing Guidance
 
-Agents working in this repository follow the rules in [`.agents/rules/`](.agents/rules). Claude Code and Cursor load them through the `.claude/rules` and `.cursor/rules` symlinks. Other agents, such as Codex and Copilot, find them through the contributing section of the root `AGENTS.md`.
+Agents working in this repository follow the rules in [`.agents/rules/`](.agents/rules). Claude Code loads them through the `.claude/rules` symlink, and reads the root `AGENTS.md` through `.claude/CLAUDE.md`. Other agents, such as Codex and Copilot, find them through the contributing section of the root `AGENTS.md`.
 
 | Rule | Covers |
 | --- | --- |
@@ -60,11 +60,7 @@ Agents working in this repository follow the rules in [`.agents/rules/`](.agents
 
 The rules apply to people too. Follow them when you write skills, docs, comments, commit messages, and pull request descriptions.
 
-To add a rule, write `.agents/rules/<rule-name>.md` with a `description` and `alwaysApply` in its frontmatter. A rule scoped to some files also needs `globs` (for Cursor) and `paths` (for Claude Code). Then add the `.mdc` symlink that Cursor loads:
-
-```bash
-ln -s "<rule-name>.md" ".agents/rules/<rule-name>.mdc"
-```
+To add a rule, write `.agents/rules/<rule-name>.md` with a `description` and `alwaysApply` in its frontmatter. A rule scoped to some files also needs `paths`, the files it covers.
 
 Keep contributor guidance out of the root `AGENTS.md`, apart from its short contributing section. That file is for people using these skills, and they copy it into their own projects.
 

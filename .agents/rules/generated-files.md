@@ -1,6 +1,5 @@
 ---
 description: Generated manifests, catalogs, MCP configs, logos, and the review rubric are written by scripts/sync_manifests.py; edit their sources and run the script instead of editing them by hand
-globs: "**/marketplace.json,**/.claude-plugin/**,**/.cursor-plugin/**,**/.codex-plugin/**,**/.antigravity-plugin/**,**/mcp_config.json,**/assets/logo.png,**/assets/logo-unpadded.png,**/assets/logo-dark.png,**/review-api-design/references/rubric.md"
 paths:
   - "**/marketplace.json"
   - "**/.claude-plugin/**"
