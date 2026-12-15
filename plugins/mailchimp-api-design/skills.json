@@ -23,6 +23,10 @@
     {
       "name": "author-openapi-descriptions",
       "summary": "Designing or building an API, or writing or reviewing its OpenAPI description: operation names, schemas and their examples, error responses, values with several shapes, and security."
+    },
+    {
+      "name": "review-api-design",
+      "summary": "Reviewing an existing API, from its OpenAPI description, source code, or written design: a grade for each area the other skills cover, with the changes that would raise it."
     }
   ]
 }

@@ -203,6 +203,26 @@ class TestSkillChecks(RepoCopy):
         agents.write_text(agents.read_text().replace("<!-- skills:mailchimp-api-design:end -->", ""))
         self.assertFails("<!-- skills:mailchimp-api-design:start -->")
 
+    def test_rubric_follows_a_skills_checklist(self):
+        rubric = self.root / "plugins/mailchimp-api-design/skills/review-api-design/references/rubric.md"
+        skill = self.root / "plugins/mailchimp-api-design/skills/design-pagination/SKILL.md"
+        skill.write_text(skill.read_text() + "- A rule added by the test.\n")
+        self.assertFails("references/rubric.md")
+        self.run_script("sync_manifests.py")
+        self.assertIn("- A rule added by the test.", rubric.read_text())
+        self.assertEqual(self.validate().returncode, 0)
+
+    def test_new_design_skill_joins_the_rubric(self):
+        text = GOOD_SKILL.format(name="design-something") + "\n## Before You Ship\n\n- The new rule holds.\n"
+        self.add_skill("mailchimp-api-design", "design-something", text)
+        rubric = self.root / "plugins/mailchimp-api-design/skills/review-api-design/references/rubric.md"
+        self.assertIn("From the `design-something` skill.", rubric.read_text())
+        self.assertIn("- The new rule holds.", rubric.read_text())
+
+    def test_design_skill_without_a_checklist_is_rejected(self):
+        self.add_skill("mailchimp-api-design", "design-something")
+        self.assertFails("no checklist under `## Before You Ship`")
+
     def test_skill_names_are_unique_across_plugins(self):
         self.add_skill("mailchimp-marketing", "do-a-thing")
         self.add_skill("mailchimp-api-design", "do-a-thing")
@@ -473,6 +493,11 @@ class TestGuardHook(RepoCopy):
 
     def test_generated_logo_copy_is_denied(self):
         result = self.guard({"file_path": str(self.root / "plugins" / "mailchimp-marketing" / "assets" / "logo.png")})
+        self.assertEqual(result.returncode, 2)
+
+    def test_generated_rubric_is_denied(self):
+        result = self.guard({"file_path": str(
+            self.root / "plugins/mailchimp-api-design/skills/review-api-design/references/rubric.md")})
         self.assertEqual(result.returncode, 2)
 
     def test_edit_to_source_is_allowed(self):

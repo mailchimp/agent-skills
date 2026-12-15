@@ -71,6 +71,7 @@ def expected_files() -> dict[Path, str]:
       - repo.config.json: marketplace name, owner, repository, plugin order.
       - plugins/<name>/plugin.json: each plugin's name, version, description.
       - plugins/<name>/mcp.json: each plugin's MCP servers.
+      - each skill's closing checklist: the review rubric (see expected_rubric).
     """
     cfg = load_config()
     market = cfg["marketplace"]
@@ -146,6 +147,8 @@ def expected_files() -> dict[Path, str]:
             {"name": name, "source": source, "description": manifest["description"]}
         )
 
+    files.update(expected_rubric(cfg))
+
     files[ROOT / ".claude-plugin" / "marketplace.json"] = dump_json(
         {
             "name": market["name"],
@@ -170,6 +173,48 @@ def expected_files() -> dict[Path, str]:
         }
     )
     return files
+
+
+def skill_checklist(skill_md: Path, heading: str) -> tuple[str, list[str]]:
+    """A skill's title and the bullets under its `## <heading>` section."""
+    _, body = parse_frontmatter(skill_md.read_text(encoding="utf-8"))
+    title, bullets, inside = skill_md.parent.name, [], False
+    for line in body.splitlines():
+        if line.startswith("# "):
+            title = line[2:].strip()
+        elif line.startswith("## "):
+            inside = line[3:].strip() == heading
+        elif inside and line.startswith("- "):
+            bullets.append(line)
+    return title, bullets
+
+
+def expected_rubric(cfg: dict) -> dict[Path, str]:
+    """The review rubric, built from the checklist that ends each skill.
+
+    `rubric` in repo.config.json names the plugin, the skill that receives
+    the file, and the heading of the checklist section.
+    """
+    spec = cfg.get("rubric")
+    if not spec:
+        return {}
+    pdir = PLUGINS_DIR / spec["plugin"]
+    target = pdir / "skills" / spec["skill"]
+    if not target.is_dir():
+        return {}
+    parts = [
+        "# Rubric\n",
+        "Each section holds the rules from one skill in this plugin, taken from the checklist at the end of that skill. "
+        "When that skill is installed, it explains each rule and the reason for it.\n",
+    ]
+    for entry in load_skill_list(pdir):
+        skill_md = pdir / "skills" / entry["name"] / "SKILL.md"
+        if entry["name"] == spec["skill"] or not skill_md.exists():
+            continue
+        title, bullets = skill_checklist(skill_md, spec["heading"])
+        if bullets:
+            parts.append(f"## {title}\n\nFrom the `{entry['name']}` skill.\n\n" + "\n".join(bullets) + "\n")
+    return {target / spec["path"]: "\n".join(parts)}
 
 
 def expected_copies() -> dict[Path, Path]:

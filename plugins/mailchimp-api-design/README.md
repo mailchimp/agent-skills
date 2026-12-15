@@ -15,6 +15,7 @@ These skills are for anyone designing an API. They aren't about integrating with
 | [`choose-media-types`](skills/choose-media-types/SKILL.md) | Deciding what an API puts in Content-Type and how it handles Accept: a media type for its own JSON, alternate formats such as CSV, and requests for a format it doesn't have. |
 | [`make-requests-idempotent`](skills/make-requests-idempotent/SKILL.md) | Designing a write that a client might send more than once: a method that is safe to repeat, an idempotency key on POST, what the server stores, and the response to each repeat. |
 | [`author-openapi-descriptions`](skills/author-openapi-descriptions/SKILL.md) | Designing or building an API, or writing or reviewing its OpenAPI description: operation names, schemas and their examples, error responses, values with several shapes, and security. |
+| [`review-api-design`](skills/review-api-design/SKILL.md) | Reviewing an existing API, from its OpenAPI description, source code, or written design: a grade for each area the other skills cover, with the changes that would raise it. |
 <!-- skills:mailchimp-api-design:end -->
 
 ## Install

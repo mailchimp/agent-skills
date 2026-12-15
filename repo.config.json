@@ -25,6 +25,12 @@
     "rootPlugin": "mailchimp-marketing"
   },
   "logo": "assets/app-icon-512x512.png",
+  "rubric": {
+    "plugin": "mailchimp-api-design",
+    "skill": "review-api-design",
+    "path": "references/rubric.md",
+    "heading": "Before You Ship"
+  },
   "docsSite": {
     "plugins": ["mailchimp-marketing"],
     "urlPrefix": "",

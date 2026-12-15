@@ -6,6 +6,7 @@ Sources of truth:
   plugins/<name>/skills.json  each skill's name and one-sentence summary
   plugins/<name>/plugin.json  plugin name, version, description
   plugins/<name>/mcp.json     plugin MCP servers
+  each skill's closing checklist   the rules in the review rubric
 
 Generated (never edit by hand):
   .claude-plugin/marketplace.json
@@ -17,6 +18,7 @@ Generated (never edit by hand):
   plugins/<name>/.antigravity-plugin/plugin.json
   plugins/<name>/mcp_config.json
   plugins/<name>/assets/logo.png (a copy of the logo named in repo.config.json)
+  the rubric file named by `rubric` in repo.config.json
   the skills tables in plugins/<name>/README.md and AGENTS.md, between their
       `<!-- skills:<name>:start -->` and `<!-- skills:<name>:end -->` markers
 

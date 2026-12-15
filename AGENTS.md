@@ -32,6 +32,7 @@ For anything else about the Marketing API:
 | Deciding what an API puts in Content-Type and how it handles Accept: a media type for its own JSON, alternate formats such as CSV, and requests for a format it doesn't have. | [`choose-media-types`](https://raw.githubusercontent.com/mailchimp/agent-skills/main/plugins/mailchimp-api-design/skills/choose-media-types/SKILL.md) |
 | Designing a write that a client might send more than once: a method that is safe to repeat, an idempotency key on POST, what the server stores, and the response to each repeat. | [`make-requests-idempotent`](https://raw.githubusercontent.com/mailchimp/agent-skills/main/plugins/mailchimp-api-design/skills/make-requests-idempotent/SKILL.md) |
 | Designing or building an API, or writing or reviewing its OpenAPI description: operation names, schemas and their examples, error responses, values with several shapes, and security. | [`author-openapi-descriptions`](https://raw.githubusercontent.com/mailchimp/agent-skills/main/plugins/mailchimp-api-design/skills/author-openapi-descriptions/SKILL.md) |
+| Reviewing an existing API, from its OpenAPI description, source code, or written design: a grade for each area the other skills cover, with the changes that would raise it. | [`review-api-design`](https://raw.githubusercontent.com/mailchimp/agent-skills/main/plugins/mailchimp-api-design/skills/review-api-design/SKILL.md) |
 <!-- skills:mailchimp-api-design:end -->
 
 ## When You're Contributing to This Repository

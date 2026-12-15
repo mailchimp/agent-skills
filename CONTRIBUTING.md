@@ -30,6 +30,8 @@ Write every `SKILL.md` to the [Agent Skills spec](https://agentskills.io/specifi
 
 Skills in `mailchimp-api-design` are for a general audience. They don't mention Mailchimp integration tasks, and the plugin bundles no MCP server.
 
+Every skill in `mailchimp-api-design` ends with a `## Before You Ship` checklist. The `review-api-design` skill grades an API against those checklists, so write each item as a statement about the API that a reviewer can judge as met or not met. `validate.py` rejects a skill in that plugin with no checklist.
+
 This repository is public. Don't include internal system names, hostnames, unreleased features, or anything that isn't already publicly documented.
 
 ## Adding a Skill
@@ -75,8 +77,9 @@ Keep contributor guidance out of the root `AGENTS.md`, apart from its short cont
 | The marketplace name, owner, or plugin list | `repo.config.json` | run `sync_manifests.py` |
 | The list of a plugin's skills and their summaries | `plugins/<plugin>/skills.json` | run `sync_manifests.py` |
 | The logo | `assets/` (see [assets/README.md](assets/README.md)) and `logo` in `repo.config.json` | run `sync_manifests.py` |
+| A rule in the `review-api-design` rubric | The `## Before You Ship` checklist of the skill the rule comes from | run `sync_manifests.py` |
 
-Don't edit the generated files by hand: the three `marketplace.json` catalogs, every file under a `.claude-plugin/`, `.cursor-plugin/`, or `.antigravity-plugin/` directory, every `mcp_config.json`, and each plugin's `assets/logo.png`. The skills tables in each plugin's `README.md` and in `AGENTS.md` are generated too, between their `<!-- skills:<plugin>:start -->` and `<!-- skills:<plugin>:end -->` markers; the rest of those files is written by hand. CI fails if any of these drift from their sources. In Claude Code and Grok Build, a `PreToolUse` hook in `.claude/settings.json` (`scripts/guard_generated_files.py`) also blocks agent edits to these files.
+Don't edit the generated files by hand: the three `marketplace.json` catalogs, every file under a `.claude-plugin/`, `.cursor-plugin/`, or `.antigravity-plugin/` directory, every `mcp_config.json`, each plugin's `assets/logo.png`, and the rubric at `plugins/mailchimp-api-design/skills/review-api-design/references/rubric.md`. The skills tables in each plugin's `README.md` and in `AGENTS.md` are generated too, between their `<!-- skills:<plugin>:start -->` and `<!-- skills:<plugin>:end -->` markers; the rest of those files is written by hand. CI fails if any of these drift from their sources. In Claude Code and Grok Build, a `PreToolUse` hook in `.claude/settings.json` (`scripts/guard_generated_files.py`) also blocks agent edits to these files.
 
 Renaming the marketplace or repository also means updating the install commands in `README.md`, which are plain text.
 

@@ -47,6 +47,7 @@ from _lib import (
     load_json,
     parse_frontmatter,
     plugin_dirs,
+    skill_checklist,
     skill_dirs,
 )
 
@@ -259,6 +260,27 @@ def check_skills() -> None:
                         err(manifest_path, f"declared skills path does not exist: {item}")
 
 
+def check_rubric() -> None:
+    """Every skill beside the reviewer contributes a checklist to its rubric."""
+    spec = load_config().get("rubric")
+    if not spec:
+        return
+    pdir = ROOT / "plugins" / spec["plugin"]
+    if not (pdir / "skills" / spec["skill"]).is_dir():
+        return
+    for sdir in skill_dirs(pdir):
+        skill_md = sdir / "SKILL.md"
+        if sdir.name == spec["skill"] or not skill_md.exists():
+            continue
+        try:
+            _, bullets = skill_checklist(skill_md, spec["heading"])
+        except ValueError:
+            continue
+        if not bullets:
+            err(skill_md, f"no checklist under `## {spec['heading']}`; "
+                          f"the {spec['skill']} rubric is built from it")
+
+
 def check_mcp() -> None:
     for pdir in plugin_dirs():
         path = pdir / "mcp.json"
@@ -319,6 +341,7 @@ def main() -> int:
     if not errors:
         check_generated()
     check_skills()
+    check_rubric()
     check_mcp()
     check_workflows()
     if "--no-claude" not in sys.argv[1:]:
