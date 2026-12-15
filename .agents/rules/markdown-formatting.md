@@ -1,6 +1,5 @@
 ---
 description: Markdown prose is one line per paragraph (no hard wrapping), headings follow MLA title capitalization, and bullets don't all start in bold
-globs: "**/*.md"
 paths:
   - "**/*.md"
 alwaysApply: false

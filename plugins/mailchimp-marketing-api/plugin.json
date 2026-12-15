@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
-  "name": "mailchimp-marketing",
-  "version": "0.1.0",
-  "description": "Use the Mailchimp Marketing API to sync customer and ecommerce data with Mailchimp and to automate campaigns. Typical uses are integrations that connect to your users' Mailchimp accounts, agencies that run Mailchimp for clients, and automation of your own marketing.",
+  "name": "mailchimp-marketing-api",
+  "version": "1.0.0",
+  "description": "Skills for developers building integrations with the Mailchimp Marketing API: contacts and consent, OAuth, webhooks, and bulk jobs.",
   "author": {
     "name": "Mailchimp",
     "url": "https://mailchimp.com/developer/"

@@ -3,7 +3,8 @@
 
 Checks:
   1. Plugin manifests: Agent Plugins 1.0 schema URL, name rules, name matches
-     the directory, version present, plugin listed in repo.config.json.
+     the directory, plugin listed in repo.config.json, and one semantic
+     version shared by every plugin.
   2. Generated manifests and skills tables match their sources (names and
      versions agree everywhere). Fix with: python3 scripts/sync_manifests.py
   3. Every SKILL.md has valid `name` and `description` frontmatter per the
@@ -38,6 +39,7 @@ from _lib import (
     AGENT_PLUGINS_MCP_SCHEMA,
     AGENT_PLUGINS_SCHEMA,
     ROOT,
+    SEMVER,
     apply_sections,
     expected_copies,
     expected_files,
@@ -47,6 +49,7 @@ from _lib import (
     load_json,
     parse_frontmatter,
     plugin_dirs,
+    plugin_versions,
     skill_checklist,
     skill_dirs,
 )
@@ -59,7 +62,7 @@ SKILL_NAME = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 
 # Plugins permitted to bundle an MCP server. `mailchimp-api-design` must stay free of
 # MCP servers and Mailchimp-integration triggers.
-MCP_ALLOWED = {"mailchimp-marketing"}
+MCP_ALLOWED = {"mailchimp-marketing-api"}
 
 INLINE_LINK = re.compile(r"!?\[[^\]]*\]\(\s*<?([^)\s>]+)>?(?:\s+\"[^\"]*\")?\s*\)")
 REF_LINK = re.compile(r"^\s{0,3}\[[^\]]+\]:\s*<?(\S+?)>?(?:\s|$)", re.M)
@@ -103,7 +106,7 @@ def check_plugins() -> None:
             err(path, f"invalid plugin name '{name}'")
         if name != pdir.name:
             err(path, f"name '{name}' does not match directory '{pdir.name}'")
-        if not re.match(r"^\d+\.\d+\.\d+(?:[-+].+)?$", str(manifest.get("version", ""))):
+        if not SEMVER.match(str(manifest.get("version", ""))):
             err(path, "version must be a semantic version (e.g. 1.2.3)")
         desc = manifest.get("description")
         if not desc:
@@ -122,6 +125,12 @@ def check_plugins() -> None:
                 err(path, f"unknown top-level field '{key}' (Agent Plugins 1.0 is a closed schema)")
         if not (pdir / "README.md").exists():
             err(pdir, "missing README.md")
+
+    # One version for the repository; see "Releasing" in CONTRIBUTING.md.
+    if not errors and len(set(plugin_versions().values())) > 1:
+        listed = ", ".join(f"{n} {v}" for n, v in plugin_versions().items())
+        err(ROOT / "plugins", f"every plugin.json must have the same version ({listed}); "
+                              "run scripts/version.py X.Y.Z")
 
 
 def check_generated() -> None:

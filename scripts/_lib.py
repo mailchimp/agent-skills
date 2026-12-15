@@ -15,8 +15,11 @@ CONFIG_PATH = ROOT / "repo.config.json"
 AGENT_PLUGINS_SCHEMA = "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json"
 AGENT_PLUGINS_MCP_SCHEMA = "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json"
 ANTIGRAVITY_SCHEMA = "https://antigravity.google/schemas/v1/plugin.json"
-# Where each plugin keeps its generated copy of the logo, relative to the plugin.
+# Where each plugin keeps its generated copies of the logo, relative to the plugin:
+# padded for Antigravity, unpadded for the other harnesses, and dark for Codex.
 PLUGIN_LOGO = "assets/logo.png"
+PLUGIN_LOGO_UNPADDED = "assets/logo-unpadded.png"
+PLUGIN_LOGO_DARK = "assets/logo-dark.png"
 
 
 def load_json(path: Path):
@@ -34,6 +37,29 @@ def load_config() -> dict:
 
 def plugin_dirs() -> list[Path]:
     return sorted(p for p in PLUGINS_DIR.iterdir() if p.is_dir())
+
+
+# A semantic version, with an optional pre-release or build suffix.
+SEMVER = re.compile(r"^(\d+)\.(\d+)\.(\d+)(?:[-+].+)?$")
+
+
+def plugin_versions() -> dict[str, str]:
+    """Each configured plugin's version from its plugin.json, keyed by plugin name."""
+    return {
+        e["name"]: str(load_json(PLUGINS_DIR / e["name"] / "plugin.json").get("version", ""))
+        for e in load_config()["plugins"]
+    }
+
+
+def repo_version() -> str:
+    """The repository's version, which every plugin.json carries.
+
+    Raises ValueError when the plugins disagree.
+    """
+    versions = set(plugin_versions().values())
+    if len(versions) != 1:
+        raise ValueError("plugins have different versions: " + ", ".join(sorted(versions)))
+    return versions.pop()
 
 
 def skill_dirs(plugin_dir: Path) -> list[Path]:
@@ -76,6 +102,7 @@ def expected_files() -> dict[Path, str]:
     cfg = load_config()
     market = cfg["marketplace"]
     owner = cfg["owner"]
+    listing = cfg["listing"]
     repo_url = f"https://github.com/{cfg['repository']}"
     files: dict[Path, str] = {}
 
@@ -103,19 +130,61 @@ def expected_files() -> dict[Path, str]:
             if key in manifest:
                 common[key] = manifest[key]
 
-        claude_plugin = dict(common)
+        claude_plugin = {"name": common["name"], "displayName": entry["displayName"]}
+        claude_plugin.update({k: v for k, v in common.items() if k != "name"})
         if mcp_path.exists():
             claude_plugin["mcpServers"] = "./mcp.json"
+        # Read by Anthropic's plugin directory, not by Claude Code.
+        claude_plugin["icon"] = f"./{PLUGIN_LOGO_UNPADDED}"
+        claude_plugin.update({
+            "documentationUrl": listing["documentationURL"],
+            "supportUrl": listing["supportURL"],
+            "privacyPolicyUrl": listing["privacyPolicyURL"],
+            "termsOfServiceUrl": listing["termsOfServiceURL"],
+        })
         files[pdir / ".claude-plugin" / "plugin.json"] = dump_json(claude_plugin)
 
         # Cursor finds skills/ and mcp.json at the plugin root by itself.
-        files[pdir / ".cursor-plugin" / "plugin.json"] = dump_json(common)
+        cursor_plugin = {"name": common["name"], "displayName": entry["displayName"]}
+        cursor_plugin.update({k: v for k, v in common.items() if k != "name"})
+        cursor_plugin["logo"] = PLUGIN_LOGO_UNPADDED
+        cursor_plugin["category"] = entry["category"].lower().replace(" ", "-")
+        # Cursor's schema allows only name and email in author.
+        if "author" in common:
+            cursor_plugin["author"] = {k: v for k, v in common["author"].items() if k in ("name", "email")}
+        files[pdir / ".cursor-plugin" / "plugin.json"] = dump_json(cursor_plugin)
+
+        # Codex reads plugin.json, and takes `interface` from this file.
+        codex_plugin = dict(common)
+        codex_plugin["skills"] = "./skills/"
+        if mcp_path.exists():
+            codex_plugin["mcpServers"] = "./mcp.json"
+        codex_plugin["interface"] = {
+            "displayName": entry["displayName"],
+            "shortDescription": manifest["description"],
+            "longDescription": entry["longDescription"],
+            "developerName": manifest.get("author", owner)["name"],
+            "category": entry["category"],
+            "websiteURL": listing["websiteURL"],
+            "supportURL": listing["supportURL"],
+            "privacyPolicyURL": listing["privacyPolicyURL"],
+            "termsOfServiceURL": listing["termsOfServiceURL"],
+            "defaultPrompt": entry["prompts"],
+            "brandColor": listing["brandColor"],
+            "brandColorDark": listing["brandColorDark"],
+            "logo": f"./{PLUGIN_LOGO_UNPADDED}",
+            "logoDark": f"./{PLUGIN_LOGO_DARK}",
+            "composerIcon": f"./{PLUGIN_LOGO_UNPADDED}",
+        }
+        files[pdir / ".codex-plugin" / "plugin.json"] = dump_json(codex_plugin)
 
         antigravity = {"$schema": ANTIGRAVITY_SCHEMA, "name": common["name"],
                        "displayName": entry["displayName"]}
         antigravity.update({k: v for k, v in common.items() if k != "name"})
         # Antigravity wants a logo path inside the plugin; see expected_copies().
         antigravity["logo"] = PLUGIN_LOGO
+        antigravity["category"] = entry["category"]
+        antigravity["suggestedPrompts"] = entry["prompts"]
         files[pdir / ".antigravity-plugin" / "plugin.json"] = dump_json(antigravity)
         if mcp_path.exists():
             files[pdir / "mcp_config.json"] = dump_json(
@@ -133,14 +202,15 @@ def expected_files() -> dict[Path, str]:
                 files[ROOT / "mcp_config.json"] = files[pdir / "mcp_config.json"]
 
         claude_entries.append(
-            {"name": name, "source": source, "description": manifest["description"]}
+            {"name": name, "displayName": entry["displayName"], "source": source,
+             "description": manifest["description"], "category": entry["claudeCategory"]}
         )
         codex_entries.append(
             {
                 "name": name,
                 "source": {"source": "local", "path": source},
                 "policy": {"installation": "AVAILABLE", "authentication": "ON_INSTALL"},
-                "category": entry["codexCategory"],
+                "category": entry["category"],
             }
         )
         cursor_entries.append(
@@ -220,12 +290,17 @@ def expected_rubric(cfg: dict) -> dict[Path, str]:
 def expected_copies() -> dict[Path, Path]:
     """Generated binary files, keyed by destination, with the file to copy.
 
-    The logo lives once in assets/. Antigravity only accepts a logo path
-    inside the plugin, so each plugin gets its own copy.
+    The logos live once in assets/. Claude, Codex, Cursor, and Antigravity
+    take a logo path inside the plugin, so each plugin gets its own copies.
     """
     cfg = load_config()
-    logo = ROOT / cfg["logo"]
-    return {PLUGINS_DIR / e["name"] / PLUGIN_LOGO: logo for e in cfg["plugins"]}
+    copies = {}
+    for e in cfg["plugins"]:
+        pdir = PLUGINS_DIR / e["name"]
+        copies[pdir / PLUGIN_LOGO] = ROOT / cfg["logo"]
+        copies[pdir / PLUGIN_LOGO_UNPADDED] = ROOT / cfg["logoUnpadded"]
+        copies[pdir / PLUGIN_LOGO_DARK] = ROOT / cfg["logoDark"]
+    return copies
 
 
 # --- Skill lists ----------------------------------------------------------

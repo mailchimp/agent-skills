@@ -5,7 +5,7 @@
 #
 # Usage:
 #   tests/run-evals.sh                       every plugin
-#   tests/run-evals.sh mailchimp-marketing   one plugin
+#   tests/run-evals.sh mailchimp-marketing-api   one plugin
 #   tests/run-evals.sh mailchimp-api-design --case 'design-pagination*'
 #
 # Arguments after the plugin name go to `claude plugin eval` unchanged.

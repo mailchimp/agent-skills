@@ -45,7 +45,7 @@ Skill names are unique across the whole repository.
 
 ## Writing Guidance
 
-Agents working in this repository follow the rules in [`.agents/rules/`](.agents/rules). Claude Code and Cursor load them through the `.claude/rules` and `.cursor/rules` symlinks. Other agents, such as Codex and Copilot, find them through the contributing section of the root `AGENTS.md`.
+Agents working in this repository follow the rules in [`.agents/rules/`](.agents/rules). Claude Code loads them through the `.claude/rules` symlink, and reads the root `AGENTS.md` through `.claude/CLAUDE.md`. Other agents, such as Codex and Copilot, find them through the contributing section of the root `AGENTS.md`.
 
 | Rule | Covers |
 | --- | --- |
@@ -60,11 +60,7 @@ Agents working in this repository follow the rules in [`.agents/rules/`](.agents
 
 The rules apply to people too. Follow them when you write skills, docs, comments, commit messages, and pull request descriptions.
 
-To add a rule, write `.agents/rules/<rule-name>.md` with a `description` and `alwaysApply` in its frontmatter. A rule scoped to some files also needs `globs` (for Cursor) and `paths` (for Claude Code). Then add the `.mdc` symlink that Cursor loads:
-
-```bash
-ln -s "<rule-name>.md" ".agents/rules/<rule-name>.mdc"
-```
+To add a rule, write `.agents/rules/<rule-name>.md` with a `description` and `alwaysApply` in its frontmatter. A rule scoped to some files also needs `paths`, the files it covers.
 
 Keep contributor guidance out of the root `AGENTS.md`, apart from its short contributing section. That file is for people using these skills, and they copy it into their own projects.
 
@@ -72,14 +68,17 @@ Keep contributor guidance out of the root `AGENTS.md`, apart from its short cont
 
 | To change | Edit | Then |
 | --- | --- | --- |
-| A plugin's name, version, or description | `plugins/<plugin>/plugin.json` | run `sync_manifests.py` |
+| A plugin's name or description | `plugins/<plugin>/plugin.json` | run `sync_manifests.py` |
+| The version of every plugin | `version` in each `plugin.json`, through `scripts/version.py` (see [Releasing](#releasing)) | nothing; the script runs `sync_manifests.py` |
 | A plugin's MCP servers | `plugins/<plugin>/mcp.json` | run `sync_manifests.py` |
-| The marketplace name, owner, or plugin list | `repo.config.json` | run `sync_manifests.py` |
+| The marketplace name, owner, or plugin list, or a plugin's display name | `repo.config.json` | run `sync_manifests.py` |
+| A plugin's category, long description, or starter prompts | `plugins` in `repo.config.json` | run `sync_manifests.py` |
+| The listing URLs and brand colors that harnesses show | `listing` in `repo.config.json` | run `sync_manifests.py` |
 | The list of a plugin's skills and their summaries | `plugins/<plugin>/skills.json` | run `sync_manifests.py` |
-| The logo | `assets/` (see [assets/README.md](assets/README.md)) and `logo` in `repo.config.json` | run `sync_manifests.py` |
+| The logos | `assets/` (see [assets/README.md](assets/README.md)), and `logo` (padded, for Antigravity) `logoUnpadded` (for Claude, Codex, and Cursor), and `logoDark` (for Codex in dark mode) in `repo.config.json` | run `sync_manifests.py` |
 | A rule in the `review-api-design` rubric | The `## Before You Ship` checklist of the skill the rule comes from | run `sync_manifests.py` |
 
-Don't edit the generated files by hand: the three `marketplace.json` catalogs, every file under a `.claude-plugin/`, `.cursor-plugin/`, or `.antigravity-plugin/` directory, every `mcp_config.json`, each plugin's `assets/logo.png`, and the rubric at `plugins/mailchimp-api-design/skills/review-api-design/references/rubric.md`. The skills tables in each plugin's `README.md` and in `AGENTS.md` are generated too, between their `<!-- skills:<plugin>:start -->` and `<!-- skills:<plugin>:end -->` markers; the rest of those files is written by hand. CI fails if any of these drift from their sources. In Claude Code and Grok Build, a `PreToolUse` hook in `.claude/settings.json` (`scripts/guard_generated_files.py`) also blocks agent edits to these files.
+Don't edit the generated files by hand: the three `marketplace.json` catalogs, every file under a `.claude-plugin/`, `.cursor-plugin/`, `.codex-plugin/`, or `.antigravity-plugin/` directory, every `mcp_config.json`, each plugin's `assets/logo.png`, `assets/logo-unpadded.png`, and `assets/logo-dark.png`, and the rubric at `plugins/mailchimp-api-design/skills/review-api-design/references/rubric.md`. The skills tables in each plugin's `README.md` and in `AGENTS.md` are generated too, between their `<!-- skills:<plugin>:start -->` and `<!-- skills:<plugin>:end -->` markers; the rest of those files is written by hand. CI fails if any of these drift from their sources. In Claude Code and Grok Build, a `PreToolUse` hook in `.claude/settings.json` (`scripts/guard_generated_files.py`) also blocks agent edits to these files.
 
 Renaming the marketplace or repository also means updating the install commands in `README.md`, which are plain text.
 
@@ -102,26 +101,38 @@ Dependabot opens a pull request each week when a pinned action has a newer relea
 
 ## Releasing
 
-Each plugin has one version, in `plugins/<plugin>/plugin.json`, using [semantic versioning](https://semver.org/). Agents that have a plugin installed pick up changes only when that version changes, so every change to a plugin's skills ships with a version bump.
+The repository has one version, using [semantic versioning](https://semver.org/). Every `plugins/<plugin>/plugin.json` carries it, and `validate.py` fails when two plugins disagree. Some agents, such as Claude Code and Antigravity, pick up changes to an installed plugin only when its version changes, so every change to a skill ships with a version bump.
 
 | Change | Bump | Example |
 | --- | --- | --- |
-| A skill is removed or renamed | Major | `1.4.2` -> `2.0.0` |
-| A skill is added, or an existing skill gives new or different guidance | Minor | `1.4.2` -> `1.5.0` |
+| A plugin or skill is removed or renamed | Major | `1.4.2` -> `2.0.0` |
+| A plugin or skill is added, or an existing skill gives new or different guidance | Minor | `1.4.2` -> `1.5.0` |
 | A correction that doesn't change what a skill tells an agent to do, such as a typo or a fixed link | Patch | `1.4.2` -> `1.4.3` |
 
-To release a plugin:
+To release:
 
-1. In a pull request, change `version` in `plugins/<plugin>/plugin.json` and run `python3 scripts/sync_manifests.py`. The bump can be in the same pull request as the skill change.
+1. In a pull request, run `python3 scripts/version.py minor`, with `major` or `patch` in place of `minor` as the table says. The script writes the new version into every `plugin.json` and runs `sync_manifests.py`. The bump can be in the same pull request as the skill change. Run `python3 scripts/version.py` with no argument to print the current version.
 2. Merge the pull request into `main`.
 
-The `release` workflow does the rest. When a plugin's version on `main` has no release, it creates a GitHub release and a tag named `<plugin>-v<version>`, such as `mailchimp-marketing-v1.5.0`, at the merged commit. Each plugin is released separately, and nobody creates tags or releases by hand. To see the tags the current versions map to:
+The `release` workflow does the rest. When the version on `main` has no release, it creates a GitHub release and a tag named for the version, such as `1.5.0`, at the merged commit. It then moves the branch for that major version, such as `v1`, to the same commit, and creates the branch when the major version is new. The move is a plain push, so it fails rather than drop a commit from the branch. Last, it starts the `sync-docs-site` workflow, described below. Nobody creates tags or moves the version branches by hand.
 
-```bash
-python3 scripts/release_tags.py
-```
+To make a pre-release, give the exact version instead of `major`, `minor`, or `patch`: `python3 scripts/version.py 2.0.0-rc.1`. Anything after a hyphen marks a pre-release. It gets a tag and a GitHub release marked as a pre-release, and doesn't move a branch. Set later candidates and the final release the same way, such as `2.0.0-rc.2`, then `2.0.0`; the script won't bump from a pre-release.
 
-A release of a plugin that is published to the docs site also starts the `sync-docs-site` workflow, described below.
+### Branches and Tags
+
+Agents that can pin this repository to a ref, such as Claude Code (`/plugin marketplace add mailchimp/marketplace#v1`) or `npx skills add mailchimp/marketplace@1.5.0`, can follow any of these:
+
+| Ref | Moves | Follow it to get |
+| --- | --- | --- |
+| `main` | With every merged pull request | Every change, including some not yet released |
+| `v1`, `v2`, and so on | With each release of that major version | Every release without a breaking change |
+| `1.5.0` and other version tags | Never | One release |
+
+Codex and Cursor update when the ref they follow has a new commit, whatever the version says. A version branch has new commits only at a release, so it gives every agent the same releases. Releases come only from `main`, so `v1` stops moving once `main` reaches `2.0.0`.
+
+Protect the version branches with a ruleset for `v*` that blocks force pushes and deletion. If the ruleset also restricts who can update them, give the `release` workflow's token a way past it, or the workflow can't move them.
+
+GitHub refuses a push made with the workflow's own `GITHUB_TOKEN` when the commits it adds to a branch change a file in `.github/workflows/`. For those releases, the `release` workflow moves the branch with the `RELEASE_TOKEN` repository secret when it's set: a fine-grained token or GitHub App token with write access to Contents and Workflows on this repository. Without the secret, such a release still gets its tag, but the branch move fails, and you rerun the workflow once the secret is set.
 
 ## The Docs Site Copy
 
@@ -141,7 +152,7 @@ python3 scripts/build_docs_skills.py --check /path/to/.well-known/agent-skills
 
 `docsSite` in `repo.config.json` names the plugins to publish, the prefix for each `url` in the index, and the public base URL of the copy. An empty prefix gives URLs relative to `index.json`.
 
-When the `release` workflow releases a plugin that `docsSite` names, it starts the `sync-docs-site` workflow, which builds the copy and opens a pull request against the docs site repository. The workflow can also be started by hand from the Actions tab. It runs only when these are set in the repository settings:
+Each release starts the `sync-docs-site` workflow, which builds the copy and opens a pull request against the docs site repository. The workflow can also be started by hand from the Actions tab. It runs only when these are set in the repository settings:
 
 | Setting | Kind | Value |
 | --- | --- | --- |

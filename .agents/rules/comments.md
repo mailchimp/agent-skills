@@ -12,11 +12,11 @@ A comment, in code or configuration, says what a reader needs at that spot: what
 # We used to let every plugin bundle an MCP server, but during review we decided
 # mailchimp-api-design has to work for people who never touch Mailchimp, and someone also
 # pointed out that installers copy mcp.json wholesale, so for now ...
-MCP_ALLOWED = {"mailchimp-marketing"}
+MCP_ALLOWED = {"mailchimp-marketing-api"}
 
 # Good
 # Plugins permitted to bundle an MCP server (see CONTRIBUTING.md).
-MCP_ALLOWED = {"mailchimp-marketing"}
+MCP_ALLOWED = {"mailchimp-marketing-api"}
 ```
 
 ```yaml

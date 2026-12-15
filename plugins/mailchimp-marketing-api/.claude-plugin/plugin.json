@@ -1,0 +1,30 @@
+{
+  "name": "mailchimp-marketing-api",
+  "displayName": "Mailchimp Marketing API",
+  "version": "1.0.0",
+  "description": "Skills for developers building integrations with the Mailchimp Marketing API: contacts and consent, OAuth, webhooks, and bulk jobs.",
+  "author": {
+    "name": "Mailchimp",
+    "url": "https://mailchimp.com/developer/"
+  },
+  "homepage": "https://mailchimp.com/developer/marketing/build/ai-tools/agent-skills",
+  "repository": "https://github.com/mailchimp/marketplace",
+  "license": "Apache-2.0",
+  "keywords": [
+    "mailchimp",
+    "marketing",
+    "email",
+    "sms",
+    "audiences",
+    "contacts",
+    "campaigns",
+    "automations",
+    "ecommerce"
+  ],
+  "mcpServers": "./mcp.json",
+  "icon": "./assets/logo-unpadded.png",
+  "documentationUrl": "https://mailchimp.com/developer/",
+  "supportUrl": "https://mailchimp.com/help/",
+  "privacyPolicyUrl": "https://mailchimp.com/legal/privacy/",
+  "termsOfServiceUrl": "https://mailchimp.com/legal/"
+}

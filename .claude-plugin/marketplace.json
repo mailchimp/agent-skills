@@ -7,14 +7,18 @@
   },
   "plugins": [
     {
-      "name": "mailchimp-marketing",
-      "source": "./plugins/mailchimp-marketing",
-      "description": "Use the Mailchimp Marketing API to sync customer and ecommerce data with Mailchimp and to automate campaigns. Typical uses are integrations that connect to your users' Mailchimp accounts, agencies that run Mailchimp for clients, and automation of your own marketing."
+      "name": "mailchimp-marketing-api",
+      "displayName": "Mailchimp Marketing API",
+      "source": "./plugins/mailchimp-marketing-api",
+      "description": "Skills for developers building integrations with the Mailchimp Marketing API: contacts and consent, OAuth, webhooks, and bulk jobs.",
+      "category": "development"
     },
     {
       "name": "mailchimp-api-design",
+      "displayName": "Mailchimp API Design",
       "source": "./plugins/mailchimp-api-design",
-      "description": "Skills for designing and building RESTful APIs, drawn from how Mailchimp designs its public APIs."
+      "description": "Skills for designing RESTful APIs: errors, resource names, pagination, media types, idempotency, and OpenAPI, drawn from how Mailchimp designs its APIs.",
+      "category": "development"
     }
   ]
 }
