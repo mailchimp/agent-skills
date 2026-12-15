@@ -13,6 +13,7 @@ These skills are for anyone designing an API. They aren't about integrating with
 | [`name-resources-and-urls`](skills/name-resources-and-urls/SKILL.md) | Laying out an API's resources: naming paths and fields, nesting, choosing identifiers, linking resources, and placing an operation that isn't a plain create, read, update, or delete. |
 | [`design-pagination`](skills/design-pagination/SKILL.md) | Designing a list endpoint: how a client asks for a page and gets the next one, page size limits, sort order, and what the response says about the whole collection. |
 | [`choose-media-types`](skills/choose-media-types/SKILL.md) | Deciding what an API puts in Content-Type and how it handles Accept: a media type for its own JSON, alternate formats such as CSV, and requests for a format it doesn't have. |
+| [`make-requests-idempotent`](skills/make-requests-idempotent/SKILL.md) | Designing a write that a client might send more than once: a method that is safe to repeat, an idempotency key on POST, what the server stores, and the response to each repeat. |
 <!-- skills:mailchimp-api-design:end -->
 
 ## Install
