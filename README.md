@@ -1,4 +1,4 @@
-# Mailchimp Agent Skills
+# Mailchimp Plugin Marketplace
 
 Agent skills and plugins from Mailchimp, for AI coding agents.
 
@@ -65,7 +65,7 @@ From a shell, use `claude plugin marketplace add` and `claude plugin install` wi
 codex plugin marketplace add mailchimp/marketplace
 ```
 
-Then open the plugins directory, choose the **Mailchimp Agent Skills** marketplace, and install the plugins you want. Start a new session afterward.
+Then open the plugins directory, choose the **Mailchimp** marketplace, and install the plugins you want. Start a new session afterward.
 
 ### Cursor
 
