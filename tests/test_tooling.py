@@ -188,7 +188,7 @@ class TestSkillChecks(RepoCopy):
             "| Summary of do-a-thing. | [`do-a-thing`](https://mailchimp.com/developer/"
             ".well-known/agent-skills/do-a-thing/SKILL.md) |", agents)
         self.assertIn(
-            "[`design-a-thing`](https://raw.githubusercontent.com/mailchimp/agent-skills/main/"
+            "[`design-a-thing`](https://raw.githubusercontent.com/mailchimp/marketplace/main/"
             "plugins/mailchimp-api-design/skills/design-a-thing/SKILL.md)", agents)
         self.assertNotIn("The `mailchimp-api-design` plugin has no skills.", agents)
 

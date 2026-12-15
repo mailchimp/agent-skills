@@ -120,7 +120,7 @@ To make a pre-release, give the exact version instead of `major`, `minor`, or `p
 
 ### Branches and Tags
 
-Agents that can pin this repository to a ref, such as Claude Code (`/plugin marketplace add mailchimp/agent-skills#v1`) or `npx skills add mailchimp/agent-skills@1.5.0`, can follow any of these:
+Agents that can pin this repository to a ref, such as Claude Code (`/plugin marketplace add mailchimp/marketplace#v1`) or `npx skills add mailchimp/marketplace@1.5.0`, can follow any of these:
 
 | Ref | Moves | Follow it to get |
 | --- | --- | --- |

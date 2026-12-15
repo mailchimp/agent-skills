@@ -4,7 +4,7 @@
     "displayName": "Mailchimp",
     "description": "Agent skills and plugins from Mailchimp: Marketing API integration skills and RESTful API design skills."
   },
-  "repository": "mailchimp/agent-skills",
+  "repository": "mailchimp/marketplace",
   "owner": {
     "name": "Mailchimp",
     "url": "https://mailchimp.com/developer/"
