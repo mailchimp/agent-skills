@@ -19,6 +19,10 @@
     {
       "name": "make-requests-idempotent",
       "summary": "Designing a write that a client might send more than once: a method that is safe to repeat, an idempotency key on POST, what the server stores, and the response to each repeat."
+    },
+    {
+      "name": "author-openapi-descriptions",
+      "summary": "Designing or building an API, or writing or reviewing its OpenAPI description: operation names, schemas and their examples, error responses, values with several shapes, and security."
     }
   ]
 }
