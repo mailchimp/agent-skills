@@ -50,6 +50,7 @@ from _lib import (
     parse_frontmatter,
     plugin_dirs,
     plugin_versions,
+    LEVELS,
     skill_checklist,
     skill_dirs,
 )
@@ -282,12 +283,16 @@ def check_rubric() -> None:
         if sdir.name == spec["skill"] or not skill_md.exists():
             continue
         try:
-            _, bullets = skill_checklist(skill_md, spec["heading"])
+            _, rules = skill_checklist(skill_md, spec["heading"])
         except ValueError:
             continue
-        if not bullets:
+        if not rules:
             err(skill_md, f"no checklist under `## {spec['heading']}`; "
                           f"the {spec['skill']} rubric is built from it")
+        for level, bullet in rules:
+            if level not in LEVELS:
+                err(skill_md, "checklist rule has no level; put it under "
+                              f"{', '.join('### ' + lv for lv in LEVELS)}: {bullet[:60]}")
 
 
 def check_mcp() -> None:

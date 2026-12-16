@@ -245,18 +245,32 @@ def expected_files() -> dict[Path, str]:
     return files
 
 
-def skill_checklist(skill_md: Path, heading: str) -> tuple[str, list[str]]:
-    """A skill's title and the bullets under its `## <heading>` section."""
+# Levels a checklist rule can carry, most serious first.
+LEVELS = ("Critical", "Major", "Minor")
+
+
+def skill_checklist(skill_md: Path, heading: str) -> tuple[str, list[tuple[str | None, str]]]:
+    """A skill's title and the rules under its `## <heading>` section.
+
+    Each rule is `(level, bullet)`, where the level is the text of the nearest
+    `### ` heading above the bullet, or None. Fenced code is ignored.
+    """
     _, body = parse_frontmatter(skill_md.read_text(encoding="utf-8"))
-    title, bullets, inside = skill_md.parent.name, [], False
+    title, rules, inside, level, fenced = skill_md.parent.name, [], False, None, False
     for line in body.splitlines():
-        if line.startswith("# "):
+        if line.lstrip().startswith("```"):
+            fenced = not fenced
+        elif fenced:
+            continue
+        elif line.startswith("# "):
             title = line[2:].strip()
         elif line.startswith("## "):
-            inside = line[3:].strip() == heading
+            inside, level = line[3:].strip() == heading, None
+        elif inside and line.startswith("### "):
+            level = line[4:].strip()
         elif inside and line.startswith("- "):
-            bullets.append(line)
-    return title, bullets
+            rules.append((level, line))
+    return title, rules
 
 
 def expected_rubric(cfg: dict) -> dict[Path, str]:
@@ -274,16 +288,22 @@ def expected_rubric(cfg: dict) -> dict[Path, str]:
         return {}
     parts = [
         "# Rubric\n",
-        "Each section holds the rules from one skill in this plugin, taken from the checklist at the end of that skill. "
-        "When that skill is installed, it explains each rule and the reason for it.\n",
+        "Each section holds the rules from one skill in this plugin, taken from the checklist at the end of that "
+        "skill and grouped by level. When that skill is installed, it explains each rule and the reason for it. "
+        "Rules about breaking changes are in [the compatibility reference](compatibility.md).\n",
     ]
     for entry in load_skill_list(pdir):
         skill_md = pdir / "skills" / entry["name"] / "SKILL.md"
         if entry["name"] == spec["skill"] or not skill_md.exists():
             continue
-        title, bullets = skill_checklist(skill_md, spec["heading"])
-        if bullets:
-            parts.append(f"## {title}\n\nFrom the `{entry['name']}` skill.\n\n" + "\n".join(bullets) + "\n")
+        title, rules = skill_checklist(skill_md, spec["heading"])
+        groups = [
+            f"### {level}\n\n" + "\n".join(b for lv, b in rules if lv == level) + "\n"
+            for level in LEVELS
+            if any(lv == level for lv, _ in rules)
+        ]
+        if groups:
+            parts.append(f"## {title}\n\nFrom the `{entry['name']}` skill.\n\n" + "\n".join(groups))
     return {target / spec["path"]: "\n".join(parts)}
 
 

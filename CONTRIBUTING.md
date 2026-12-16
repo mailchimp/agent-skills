@@ -30,7 +30,7 @@ Write every `SKILL.md` to the [Agent Skills spec](https://agentskills.io/specifi
 
 Skills in `mailchimp-api-design` are for a general audience. They don't mention Mailchimp integration tasks, and the plugin bundles no MCP server.
 
-Every skill in `mailchimp-api-design` ends with a `## Before You Ship` checklist. The `review-api-design` skill grades an API against those checklists, so write each item as a statement about the API that a reviewer can judge as met or not met. `validate.py` rejects a skill in that plugin with no checklist.
+Every skill in `mailchimp-api-design` ends with a `## Before You Ship` checklist. The `review-api-design` skill grades an API against those checklists, so write each item as a statement about the API that a reviewer can judge as met or not met, and keep checks at different levels in separate items. Put every item under `### Critical`, `### Major`, or `### Minor`. A rule is Critical when breaking it makes a correctly written client fail in use, or exposes internals or data to someone who shouldn't see them, Major when it can't be fixed later without clients noticing, and Minor otherwise. Rules about breaking changes to a published API don't go in a checklist; they live in the `review-api-design` skill's `references/compatibility.md`. `validate.py` rejects a skill in that plugin with no checklist, and a checklist item with no level.
 
 This repository is public. Don't include internal system names, hostnames, unreleased features, or anything that isn't already publicly documented.
 

@@ -213,11 +213,56 @@ class TestSkillChecks(RepoCopy):
         self.assertEqual(self.validate().returncode, 0)
 
     def test_new_design_skill_joins_the_rubric(self):
-        text = GOOD_SKILL.format(name="design-something") + "\n## Before You Ship\n\n- The new rule holds.\n"
+        text = GOOD_SKILL.format(name="design-something") + "\n## Before You Ship\n\n### Major\n\n- The new rule holds.\n"
         self.add_skill("mailchimp-api-design", "design-something", text)
         rubric = self.root / "plugins/mailchimp-api-design/skills/review-api-design/references/rubric.md"
         self.assertIn("From the `design-something` skill.", rubric.read_text())
         self.assertIn("- The new rule holds.", rubric.read_text())
+
+    def set_checklist(self, skill: str, checklist: str) -> Path:
+        """Replace a design skill's `## Before You Ship` section in the copy."""
+        path = self.root / "plugins/mailchimp-api-design/skills" / skill / "SKILL.md"
+        head = path.read_text().split("## Before You Ship")[0]
+        path.write_text(head + "## Before You Ship\n\n" + checklist)
+        return path
+
+    def rubric_text(self) -> str:
+        self.run_script("sync_manifests.py")
+        return (
+            self.root / "plugins/mailchimp-api-design/skills/review-api-design/references/rubric.md"
+        ).read_text()
+
+    def test_rubric_groups_rules_by_level(self):
+        self.set_checklist(
+            "design-pagination",
+            "### Minor\n\n- The minor rule.\n\n### Major\n\n- The major rule.\n",
+        )
+        section = self.rubric_text().split("From the `design-pagination` skill.")[1].split("\n## ")[0]
+        self.assertIn("### Major\n\n- The major rule.", section)
+        self.assertIn("### Minor\n\n- The minor rule.", section)
+        self.assertLess(section.index("### Major"), section.index("### Minor"))
+
+    def test_checklist_rule_without_a_level_is_rejected(self):
+        self.set_checklist("design-pagination", "- An unleveled rule.\n\n### Major\n\n- The major rule.\n")
+        self.assertFails("checklist rule has no level")
+        self.assertNotIn("An unleveled rule.", self.rubric_text())
+
+    def test_checklist_heading_that_is_not_a_level_is_rejected(self):
+        self.set_checklist("design-pagination", "### Important\n\n- The important rule.\n")
+        self.assertFails("checklist rule has no level")
+
+    def test_title_ignores_headings_inside_code_fences(self):
+        self.set_checklist("author-openapi-descriptions", "### Minor\n\n- The minor rule.\n")
+        rubric = self.rubric_text()
+        self.assertNotIn("## Good: the schema", rubric)
+        self.assertIn("\n## Author OpenAPI Descriptions\n", rubric)
+
+    def test_bullets_inside_code_fences_are_not_rules(self):
+        self.set_checklist(
+            "design-pagination",
+            "### Major\n\n- The major rule.\n\n```yaml\n- not a rule\n```\n",
+        )
+        self.assertNotIn("- not a rule", self.rubric_text())
 
     def test_design_skill_without_a_checklist_is_rejected(self):
         self.add_skill("mailchimp-api-design", "design-something")
