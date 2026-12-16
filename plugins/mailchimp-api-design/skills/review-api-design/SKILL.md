@@ -124,9 +124,10 @@ To build the HTML report, write the data as JSON to `api-design-review-data.json
 python3 "${CLAUDE_SKILL_DIR}/scripts/build_report.py" api-design-review-data.json
 ```
 
-The script names the report `api-design-review-<api-name>-<date>-<time>.html`, renames the data file to match, and prints both paths. Every review gets its own pair of files, so an earlier review is never replaced, and two reviews from one day can be compared.
+The script names the report `api-design-review-<api-name>-<date>-<time>.html`, moves the data to a file named to match, and prints both paths. It also adds the time of the build to the data, so the report shows it beside the date. Every review gets its own pair of files, so an earlier review is never replaced, and two reviews from one day can be compared.
 
 - The script is [`scripts/build_report.py`](scripts/build_report.py) in this skill's folder. If the path in the command wasn't filled in for you, put this skill's folder there.
+- The data includes `design`, which lays out every operation under review as the material states it. The report shows it last, so that a reader who has only the report can see what the findings are about.
 - It needs Python 3.8 or later. It checks the data, copies [the report template](assets/report-template.html), and puts the data in the copy. It reads and writes nothing else, and it uses no network.
 - Don't open the template, copy it yourself, or write the HTML by hand. The template draws the page, and you supply only data.
 - When the script reports a problem with the data, fix the JSON file and run it again.

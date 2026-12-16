@@ -1,6 +1,6 @@
 {
   "name": "mailchimp-api-design",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Skills for designing RESTful APIs: errors, resource names, pagination, media types, idempotency, and OpenAPI, drawn from how Mailchimp designs its APIs.",
   "author": {
     "name": "Mailchimp",

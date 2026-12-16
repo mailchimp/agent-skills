@@ -114,6 +114,29 @@ table { width: 100%; border-collapse: collapse; font-size: 14px; background: var
 th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); }
 th { font-weight: 500; color: var(--ink-2); font-size: 13px; } tr:last-child td { border-bottom: 0; }
 
+/* Design under review */
+.design-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 12px; }
+.design-head p { margin: 0; }
+.design-head .toggle { flex: none; }
+.op { background: var(--card); border: 1px solid var(--line); border-radius: 12px; margin-bottom: 10px; }
+.op > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 12px 16px; cursor: pointer; list-style: none; font-size: 14px; }
+.op > summary::-webkit-details-marker { display: none; }
+.op > summary::before { content: ''; flex: none; width: 7px; height: 7px; margin: 0 4px 0 2px; border-right: 2px solid var(--ink-3); border-bottom: 2px solid var(--ink-3); transform: rotate(-45deg); transition: transform .15s; }
+.op[open] > summary::before { transform: rotate(45deg); }
+.op > summary:hover { background: color-mix(in srgb, var(--ink) 4%, transparent); border-radius: 12px; }
+.op > summary:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; border-radius: 12px; }
+.op .method { flex: none; min-width: 58px; text-align: center; font: 600 12px var(--code); padding: 3px 8px; border-radius: 6px; background: var(--ink); color: var(--paper); }
+.op .path { font-size: 14px; }
+.op .status { font-size: 12px; font-weight: 500; padding: 2px 9px; border-radius: 999px; border: 1px solid var(--line); color: var(--ink-2); white-space: nowrap; }
+.op .status.new { background: var(--light-apple); border-color: transparent; color: var(--dark-apple); }
+.op .sum { color: var(--ink-2); flex: 1 1 200px; }
+.op-body { padding: 4px 16px 16px; border-top: 1px solid var(--line); font-size: 14px; }
+.op-body h4 { font: 500 12px var(--body); letter-spacing: .06em; text-transform: uppercase; color: var(--teal); margin: 16px 0 8px; }
+.op-body ul { margin: 0; padding-left: 20px; } .op-body li { margin-bottom: 4px; }
+.op-body p { margin: 0 0 8px; }
+.op-body table { border-radius: 8px; }
+.op-body th, .op-body td { padding: 7px 12px; vertical-align: top; }
+
 .top { display: flex; justify-content: space-between; align-items: flex-start; }
 .toggle { font: 500 13px var(--body); color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; cursor: pointer; }
 .toggle:hover { border-color: var(--ink-3); }
@@ -132,12 +155,13 @@ footer { margin-top: 56px; padding-top: 20px; border-top: 1px solid var(--line);
   .counts { grid-template-columns: repeat(2, 1fr); } .areas { grid-template-columns: 1fr; }
   .steps li { padding: 56px 16px 16px; }
   .finding dl { grid-template-columns: 1fr; } .finding dd { margin-bottom: 6px; }
+  .design-head { flex-direction: column; } .op .sum { flex-basis: 100%; }
   table { display: block; overflow-x: auto; }
 }
 @media print {
   :root[data-theme="dark"] { --paper: #fff; --card: #fff; --ink: var(--peppercorn); --line: var(--portobello); --teal: var(--dark-apple); --code-bg: var(--squash); --chip: var(--portobello); color-scheme: light; }
   .toggle { display: none; } body { background: #fff; }
-  :root[data-theme="dark"] .freddie .on-light { display: inline; } :root[data-theme="dark"] .freddie .on-dark { display: none; } .hero, .count, .area, .finding, .steps li { break-inside: avoid; } }
+  :root[data-theme="dark"] .freddie .on-light { display: inline; } :root[data-theme="dark"] .freddie .on-dark { display: none; } .hero, .count, .area, .finding, .steps li, .op > summary { break-inside: avoid; } }
 </style>
 </head>
 <body>
@@ -176,7 +200,7 @@ Prism.languages.json={property:{pattern:/(^|[^\\])"(?:\\.|[^\\"\r\n])*"(?=\s*:)/
     ['major', 'Major', 'Hard to change later'],
     ['minor', 'Minor', 'Easy to fix']
   ];
-  var REQUIRED = ['api', 'reviewed', 'source', 'date', 'grade', 'meaning', 'counts', 'areas', 'changes', 'findings'];
+  var REQUIRED = ['api', 'reviewed', 'source', 'date', 'grade', 'meaning', 'counts', 'areas', 'changes', 'findings', 'design'];
   var main = document.getElementById('report');
 
   // Create an element. Children are nodes, or strings added as text.
@@ -211,7 +235,7 @@ Prism.languages.json={property:{pattern:/(^|[^\\])"(?:\\.|[^\\"\r\n])*"(?=\s*:)/
 
   function hero(d) {
     var facts = el('dl', 'facts');
-    [['Reviewed', d.reviewed], ['From', d.source], ['Date', d.date]].forEach(function (row) {
+    [['Reviewed', d.reviewed], ['From', d.source], ['Date', text(d.date) + (text(d.time) ? ', ' + text(d.time) : '')]].forEach(function (row) {
       facts.appendChild(el('dt', '', row[0]));
       facts.appendChild(el('dd', '', rich(row[1])));
     });
@@ -337,11 +361,77 @@ Prism.languages.json={property:{pattern:/(^|[^\\])"(?:\\.|[^\\"\r\n])*"(?=\s*:)/
     return section('Since the Last Review', [t]);
   }
 
+  // A titled table inside an operation, or nothing when it has no rows.
+  function part(title, head, rows) {
+    return rows.length ? [el('h4', '', title), table(head, rows)] : [];
+  }
+
+  function operation(op) {
+    var status = text(op.status);
+    var line = el('summary', '', [
+      text(op.method) ? el('span', 'method', text(op.method).toUpperCase()) : null,
+      el('code', 'path', text(op.path)),
+      status ? el('span', 'status ' + slug(status), status) : null,
+      el('span', 'sum', rich(op.summary))
+    ]);
+    var changed = (Array.isArray(op.changes) ? op.changes : []).map(function (item) { return el('li', '', rich(item)); });
+    function fields(items) {
+      return list(items).map(function (f) {
+        return [rich(f.name ? '`' + f.name + '`' : ''), text(f.type), f.required ? 'Yes' : 'No', rich(f.note)];
+      });
+    }
+    var params = list(op.parameters).map(function (f) {
+      return [rich(f.name ? '`' + f.name + '`' : ''), text(f.in), text(f.type), f.required ? 'Yes' : 'No', rich(f.note)];
+    });
+    var request = op.request && typeof op.request === 'object' ? op.request : null;
+    var responses = list(op.responses).map(function (r) {
+      return [rich(r.status ? '`' + r.status + '`' : ''), rich(r.media_type ? '`' + r.media_type + '`' : ''), rich(r.note)];
+    });
+    var body = [].concat(
+      changed.length ? [el('h4', '', 'Changes'), el('ul', '', changed)] : [],
+      part('Parameters', ['Name', 'In', 'Type', 'Required', 'Notes'], params),
+      request ? [el('h4', '', 'Request body')] : [],
+      request && (request.media_type || request.note) ? [el('p', '', rich(
+        (request.media_type ? '`' + request.media_type + '`' : '') +
+        (request.media_type && request.note ? '. ' : '') + text(request.note)))] : [],
+      request && fields(request.members).length ? [table(['Member', 'Type', 'Required', 'Notes'], fields(request.members))] : [],
+      part('Responses', ['Status', 'Media type', 'Notes'], responses),
+      list(op.examples).map(example)
+    );
+    if (!body.length) body = [el('p', 'muted', 'The material gave no more detail.')];
+    return el('details', 'op', [line, el('div', 'op-body', body)]);
+  }
+
+  function design(d) {
+    var plan = d.design && typeof d.design === 'object' ? d.design : {};
+    var ops = list(plan.operations).map(operation);
+    if (!ops.length && !text(plan.overview)) return [];
+    var button = el('button', 'toggle', 'Expand all');
+    button.type = 'button';
+    button.addEventListener('click', function () {
+      var open = ops.some(function (op) { return !op.open; });
+      ops.forEach(function (op) { op.open = open; });
+    });
+    function label() { button.textContent = ops.some(function (op) { return !op.open; }) ? 'Expand all' : 'Collapse all'; }
+    ops.forEach(function (op) { op.addEventListener('toggle', label); });
+    // Entries open for print and go back to how they were afterward.
+    var before = [];
+    window.addEventListener('beforeprint', function () {
+      before = ops.map(function (op) { return op.open; });
+      ops.forEach(function (op) { op.open = true; });
+    });
+    window.addEventListener('afterprint', function () {
+      ops.forEach(function (op, i) { op.open = before[i]; });
+    });
+    var head = el('div', 'design-head', [el('p', 'muted', rich(plan.overview)), ops.length ? button : null]);
+    return section('Design under Review', [head].concat(ops));
+  }
+
   function render(d) {
     document.title = 'API Design Review: ' + text(d.api);
     document.getElementById('api-name').textContent = text(d.api);
     add([hero(d), counts(d)]);
-    [areas, changes, findings, departures, suggestions, notJudged, previous].forEach(function (part) { add(part(d)); });
+    [areas, changes, findings, departures, suggestions, notJudged, previous, design].forEach(function (part) { add(part(d)); });
   }
 
   var data = null;

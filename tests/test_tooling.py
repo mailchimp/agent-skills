@@ -276,7 +276,8 @@ class TestSkillChecks(RepoCopy):
 
 class TestReportTemplate(RepoCopy):
     TEMPLATE = "plugins/mailchimp-api-design/skills/review-api-design/assets/report-template.html"
-    REQUIRED = {"api", "reviewed", "source", "date", "grade", "meaning", "counts", "areas", "changes", "findings"}
+    REQUIRED = {"api", "reviewed", "source", "date", "grade", "meaning", "counts", "areas", "changes", "findings",
+                "design"}
     FONTS = "https://mailchimp.com/cdn/product/fonts/mailchimp/"
 
     def template(self) -> str:
@@ -316,6 +317,10 @@ class TestReportTemplate(RepoCopy):
         doc = (self.root / self.TEMPLATE).parent.parent / "references" / "report-data.md"
         return json.loads(re.search(r"```json\n(.*?)\n```", doc.read_text(encoding="utf-8"), re.S).group(1))
 
+    @staticmethod
+    def without_time(data: dict) -> dict:
+        return {key: value for key, value in data.items() if key != "time"}
+
     def test_script_requires_the_fields_the_template_requires(self):
         script = (self.root / self.TEMPLATE).parent.parent / "scripts" / "build_report.py"
         listed = re.search(r"REQUIRED = \((.*?)\)", script.read_text(encoding="utf-8")).group(1)
@@ -328,7 +333,7 @@ class TestReportTemplate(RepoCopy):
         report = target.read_text(encoding="utf-8")
         blocks = re.findall(r'<script type="application/json" id="review-data">(.*?)</script>', report, re.S)
         self.assertEqual(len(blocks), 1)
-        self.assertEqual(json.loads(blocks[0]), data)
+        self.assertEqual(self.without_time(json.loads(blocks[0])), data)
         self.assertEqual(report.replace(blocks[0], "\n{}\n"), self.template())
 
     def test_script_escapes_less_than_in_the_data(self):
@@ -339,7 +344,7 @@ class TestReportTemplate(RepoCopy):
         report = target.read_text(encoding="utf-8")
         block = re.search(r'id="review-data">(.*?)</script>', report, re.S).group(1)
         self.assertNotIn("<", block)
-        self.assertEqual(json.loads(block), data)
+        self.assertEqual(self.without_time(json.loads(block)), data)
 
     def test_script_rejects_data_with_a_required_field_missing(self):
         data = self.example()
@@ -362,8 +367,27 @@ class TestReportTemplate(RepoCopy):
         self.assertRegex(target.name, r"^api-design-review-rental-api-\d{4}-\d\d-\d\d-\d{6}\.html$")
         kept = Path(json.loads(result.stdout)["data"])
         self.assertEqual(kept, target.with_suffix(".json"))
-        self.assertEqual(json.loads(kept.read_text(encoding="utf-8")), data)
+        self.assertEqual(self.without_time(json.loads(kept.read_text(encoding="utf-8"))), data)
         self.assertFalse((target.parent / "api-design-review-data.json").exists())
+
+    def test_script_stamps_the_local_time(self):
+        data = self.example()
+        data["time"] = "wrong"
+        result, target = self.build(data)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        block = re.search(r'id="review-data">(.*?)</script>', target.read_text(encoding="utf-8"), re.S).group(1)
+        kept = json.loads(target.with_suffix(".json").read_text(encoding="utf-8"))
+        for stamped in (json.loads(block), kept):
+            self.assertRegex(stamped["time"], r"^\d\d:\d\d( \S+)?$")
+
+    def test_template_draws_the_design_in_collapsed_sections(self):
+        text = self.template()
+        for needle in ("function design(", "'Design under Review'", "el('details'"):
+            self.assertIn(needle, text)
+        drawn = text.split("function operation(")[1].split("\n  function ")[0]
+        self.assertNotIn("open", drawn)
+        parts = re.search(r"\[([\w, ]+)\]\.forEach\(function \(part\)", text).group(1)
+        self.assertEqual(parts.split(", ")[-1], "design")
 
     def test_script_keeps_every_earlier_review(self):
         reports = set()
