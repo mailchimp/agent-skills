@@ -274,6 +274,50 @@ class TestSkillChecks(RepoCopy):
         self.assertFails("is also used in plugin")
 
 
+class TestReportTemplate(RepoCopy):
+    TEMPLATE = "plugins/mailchimp-api-design/skills/review-api-design/assets/report-template.html"
+    REQUIRED = {"api", "reviewed", "source", "date", "grade", "meaning", "counts", "areas", "changes", "findings"}
+    FONTS = "https://mailchimp.com/cdn/product/fonts/mailchimp/"
+
+    def template(self) -> str:
+        return (self.root / self.TEMPLATE).read_text(encoding="utf-8")
+
+    def test_template_ships_with_one_empty_data_block_near_the_top(self):
+        text = self.template()
+        blocks = re.findall(r'<script type="application/json" id="review-data">(.*?)</script>', text, re.S)
+        self.assertEqual(len(blocks), 1)
+        self.assertEqual(json.loads(blocks[0]), {})
+        self.assertLess(text.index('id="review-data"'), text.index("<style>"))
+
+    def test_template_requires_the_documented_fields(self):
+        listed = re.search(r"var REQUIRED = \[(.*?)\];", self.template()).group(1)
+        self.assertEqual(set(re.findall(r"'(\w+)'", listed)), self.REQUIRED)
+
+    def test_documented_example_is_valid_report_data(self):
+        doc = (self.root / self.TEMPLATE).parent.parent / "references" / "report-data.md"
+        text = doc.read_text(encoding="utf-8")
+        data = json.loads(re.search(r"```json\n(.*?)\n```", text, re.S).group(1))
+        self.assertLessEqual(self.REQUIRED, set(data))
+        self.assertLessEqual({"departures", "suggestions", "not_judged", "previous"}, set(data))
+
+    def test_reference_states_the_escape_for_less_than(self):
+        doc = (self.root / self.TEMPLATE).parent.parent / "references" / "report-data.md"
+        self.assertIn("`" + chr(92) + "u003c`", doc.read_text(encoding="utf-8"))
+
+    def test_template_loads_nothing_but_the_fonts(self):
+        text = self.template()
+        self.assertNotRegex(text, r"<script[^>]*\bsrc\s*=")
+        self.assertNotRegex(text, r"<link\b")
+        for url in re.findall(r"""url\(\s*['"]?(https?://[^'")\s]+)""", text):
+            self.assertTrue(url.startswith(self.FONTS), url)
+        for url in re.findall(r"""href\s*=\s*["'](https?://[^"']+)""", text):
+            self.assertIn(url, {"https://mailchimp.com/developer/", "https://github.com/mailchimp/marketplace"})
+
+    def test_template_records_the_prism_version_and_license(self):
+        self.assertIn("Prism 1.30.0, MIT License", self.template())
+        self.assertIn("Prism 1.30.0", (self.root / "NOTICE").read_text())
+
+
 class TestWorkflowChecks(RepoCopy):
     def write_workflow(self, uses: str) -> None:
         wdir = self.root / ".github" / "workflows"
