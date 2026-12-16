@@ -300,9 +300,86 @@ class TestReportTemplate(RepoCopy):
         self.assertLessEqual(self.REQUIRED, set(data))
         self.assertLessEqual({"departures", "suggestions", "not_judged", "previous"}, set(data))
 
-    def test_reference_states_the_escape_for_less_than(self):
+    def build(self, data) -> tuple[subprocess.CompletedProcess, Path]:
+        skill = (self.root / self.TEMPLATE).parent.parent
+        source = self.root / "out" / "api-design-review-data.json"
+        source.parent.mkdir(exist_ok=True)
+        source.write_text(data if isinstance(data, str) else json.dumps(data), encoding="utf-8")
+        result = subprocess.run(
+            [sys.executable, str(skill / "scripts" / "build_report.py"), str(source)],
+            capture_output=True, text=True,
+        )
+        target = Path(json.loads(result.stdout)["report"]) if result.returncode == 0 else source.parent
+        return result, target
+
+    def example(self) -> dict:
         doc = (self.root / self.TEMPLATE).parent.parent / "references" / "report-data.md"
-        self.assertIn("`" + chr(92) + "u003c`", doc.read_text(encoding="utf-8"))
+        return json.loads(re.search(r"```json\n(.*?)\n```", doc.read_text(encoding="utf-8"), re.S).group(1))
+
+    def test_script_requires_the_fields_the_template_requires(self):
+        script = (self.root / self.TEMPLATE).parent.parent / "scripts" / "build_report.py"
+        listed = re.search(r"REQUIRED = \((.*?)\)", script.read_text(encoding="utf-8")).group(1)
+        self.assertEqual(set(re.findall(r'"(\w+)"', listed)), self.REQUIRED)
+
+    def test_script_fills_the_data_block_and_changes_nothing_else(self):
+        data = self.example()
+        result, target = self.build(data)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        report = target.read_text(encoding="utf-8")
+        blocks = re.findall(r'<script type="application/json" id="review-data">(.*?)</script>', report, re.S)
+        self.assertEqual(len(blocks), 1)
+        self.assertEqual(json.loads(blocks[0]), data)
+        self.assertEqual(report.replace(blocks[0], "\n{}\n"), self.template())
+
+    def test_script_escapes_less_than_in_the_data(self):
+        data = self.example()
+        data["findings"][0]["where"] = "</script><script>alert(1)</script>"
+        result, target = self.build(data)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        report = target.read_text(encoding="utf-8")
+        block = re.search(r'id="review-data">(.*?)</script>', report, re.S).group(1)
+        self.assertNotIn("<", block)
+        self.assertEqual(json.loads(block), data)
+
+    def test_script_rejects_data_with_a_required_field_missing(self):
+        data = self.example()
+        del data["grade"]
+        result, target = self.build(data)
+        self.assertEqual(result.returncode, 3)
+        self.assertIn("grade", result.stderr)
+        self.assertEqual([p.name for p in target.iterdir()], ["api-design-review-data.json"])
+
+    def test_script_rejects_data_that_is_not_json(self):
+        result, target = self.build("{not json")
+        self.assertEqual(result.returncode, 3)
+        self.assertIn("isn't valid JSON", result.stderr)
+        self.assertEqual([p.name for p in target.iterdir()], ["api-design-review-data.json"])
+
+    def test_script_names_the_files_for_the_api_and_the_time(self):
+        data = self.example()
+        result, target = self.build(data)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertRegex(target.name, r"^api-design-review-rental-api-\d{4}-\d\d-\d\d-\d{6}\.html$")
+        kept = Path(json.loads(result.stdout)["data"])
+        self.assertEqual(kept, target.with_suffix(".json"))
+        self.assertEqual(json.loads(kept.read_text(encoding="utf-8")), data)
+        self.assertFalse((target.parent / "api-design-review-data.json").exists())
+
+    def test_script_keeps_every_earlier_review(self):
+        reports = set()
+        for _ in range(3):
+            result, target = self.build(self.example())
+            self.assertEqual(result.returncode, 0, result.stderr)
+            reports.add(target)
+        self.assertEqual(len(reports), 3)
+        self.assertEqual(len(list(target.parent.iterdir())), 6)
+
+    def test_skill_grants_only_the_report_script(self):
+        skill = (self.root / self.TEMPLATE).parent.parent / "SKILL.md"
+        meta, body = parse_frontmatter(skill.read_text(encoding="utf-8"))
+        command = 'python3 "${CLAUDE_SKILL_DIR}/scripts/build_report.py"'
+        self.assertEqual(meta["allowed-tools"], f"Bash({command} *)")
+        self.assertIn(command, body)
 
     def test_template_loads_nothing_but_the_fonts(self):
         text = self.template()

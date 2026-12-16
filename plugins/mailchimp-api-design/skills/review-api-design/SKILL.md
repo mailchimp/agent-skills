@@ -1,6 +1,7 @@
 ---
 name: review-api-design
 description: Use when asked to review, audit, grade, or critique the design of an HTTP API or a change to one: a new API, new or changed operations on a published API, or a pull request that touches an API, given an OpenAPI description, source code, or written documentation. Reviews only what is being changed, grades it by how serious the open findings are, and produces a report with the changes to make.
+allowed-tools: Bash(python3 "${CLAUDE_SKILL_DIR}/scripts/build_report.py" *)
 ---
 
 # Review an API Design
@@ -9,7 +10,7 @@ A review reads the part of an API that someone is building or changing, judges i
 
 ## Use a Subagent When You Have One
 
-A review of a large OpenAPI description or a source tree can fill the conversation's context before the report is written. When the material is large, and you can delegate work to a subagent, run the review in one. Review a small change or a short description in place. Give it this skill, the material to review, and what you learned about the scope. Have it judge the rules and return the report data as JSON, as the report data reference describes it, and nothing else. You then build the report file from that data and write the summary yourself. The material stays out of this conversation, and the file is written by the agent the person can grant permissions to. If you can't delegate, review in place and read the material in sections.
+A review of a large OpenAPI description or a source tree can fill the conversation's context before the report is written. When the material is large, and you can delegate work to a subagent, run the review in one. Review a small change or a short description in place. Give it this skill, the material to review, and what you learned about the scope. Have it judge the rules and return the report data as JSON, as the report data reference describes it, and nothing else. You then build the report file from that data and write the summary yourself. The material stays out of this conversation, and the report script is run by the agent the person can grant permissions to. If you can't delegate, review in place and read the material in sections.
 
 ## Find Out What Is under Review
 
@@ -110,12 +111,26 @@ When the person says a departure from a rule is deliberate, it still counts, one
 
 | Output | When |
 | --- | --- |
-| An HTML report | Whenever you can copy and edit files and the person hasn't asked you not to |
-| The full report as a Markdown file | When you can write a file but can't copy the template |
+| An HTML report | Whenever you can write files and run the report script, and the person hasn't asked you not to |
+| The full report as a Markdown file | When you can write a file but can't run the script |
 | A short summary in the reply | Always |
 | The full report in Markdown, in the reply | When you can't write files, or the person asked you not to |
 
-[The report data reference](references/report-data.md) gives the data the report is built from, how to produce the HTML file from the template, the limits that keep the report short, and the layout of the summary and of the Markdown report. Follow it exactly; the template draws the page, and you supply only data.
+[The report data reference](references/report-data.md) gives the data the report is built from, the limits that keep the report short, and the layout of the summary and of the Markdown report. Follow it exactly.
+
+To build the HTML report, write the data as JSON to `api-design-review-data.json` in the working directory. Then run the report script from the working directory:
+
+```bash
+python3 "${CLAUDE_SKILL_DIR}/scripts/build_report.py" api-design-review-data.json
+```
+
+The script names the report `api-design-review-<api-name>-<date>-<time>.html`, renames the data file to match, and prints both paths. Every review gets its own pair of files, so an earlier review is never replaced, and two reviews from one day can be compared.
+
+- The script is [`scripts/build_report.py`](scripts/build_report.py) in this skill's folder. If the path in the command wasn't filled in for you, put this skill's folder there.
+- It needs Python 3.8 or later. It checks the data, copies [the report template](assets/report-template.html), and puts the data in the copy. It reads and writes nothing else, and it uses no network.
+- Don't open the template, copy it yourself, or write the HTML by hand. The template draws the page, and you supply only data.
+- When the script reports a problem with the data, fix the JSON file and run it again.
+- When you can't run it, because there is no shell, no Python, or the command is refused, write the Markdown file. Say in the reply that the HTML report needs the script, and give the command so the person can run it.
 
 When the person gives you an earlier report, or one is in the conversation, add "Since the Last Review": the grade then and now, the findings closed, and the findings still open.
 
