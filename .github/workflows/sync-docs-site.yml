@@ -2,7 +2,7 @@ name: Sync skills to the docs site
 
 # Called by the release workflow, or started by hand. Runs only when the
 # DOCS_SYNC_ENABLED repository variable is "true". It needs the variables and
-# secret below (see CONTRIBUTING.md).
+# secret listed in CONTRIBUTING.md.
 on:
   workflow_call:
   workflow_dispatch:
@@ -21,8 +21,6 @@ jobs:
       DOCS_SKILLS_PATH: ${{ vars.DOCS_SKILLS_PATH }}
       # Path in that repository to the docs.yml that lists the skills.
       DOCS_YML_PATH: ${{ vars.DOCS_YML_PATH }}
-      # Token that can push a branch and open a pull request there.
-      GH_TOKEN: ${{ secrets.DOCS_REPO_TOKEN }}
       SOURCE_REF: ${{ github.sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -31,15 +29,31 @@ jobs:
           python-version: "3.12"
       - name: Validate before publishing
         run: python3 scripts/validate.py
+      - name: Split the docs repository name
+        id: docs-repo
+        run: |
+          echo "owner=${DOCS_REPO%%/*}" >> "$GITHUB_OUTPUT"
+          echo "name=${DOCS_REPO#*/}" >> "$GITHUB_OUTPUT"
+      # Installation token for the GitHub App, scoped to the docs repository.
+      - name: Get a token for the docs repository
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.DOCS_APP_CLIENT_ID }}
+          private-key: ${{ secrets.DOCS_APP_PRIVATE_KEY }}
+          owner: ${{ steps.docs-repo.outputs.owner }}
+          repositories: ${{ steps.docs-repo.outputs.name }}
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ vars.DOCS_REPO }}
-          token: ${{ secrets.DOCS_REPO_TOKEN }}
+          token: ${{ steps.app-token.outputs.token }}
           path: docs-site
       - name: Build the published copy
         run: python3 scripts/build_docs_skills.py --docs-yml "docs-site/$DOCS_YML_PATH" "docs-site/$DOCS_SKILLS_PATH"
       - name: Open a pull request when the copy changed
         working-directory: docs-site
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
         run: |
           git add --all -- "$DOCS_SKILLS_PATH" "$DOCS_YML_PATH"
           if git diff --cached --quiet; then

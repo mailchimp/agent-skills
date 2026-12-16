@@ -160,7 +160,10 @@ Each release starts the `sync-docs-site` workflow, which builds the copy and ope
 | `DOCS_REPO` | Variable | The docs site repository, as `owner/name` |
 | `DOCS_SKILLS_PATH` | Variable | The folder in that repository served at `/.well-known/agent-skills/` |
 | `DOCS_YML_PATH` | Variable | The path in that repository to the `docs.yml` that lists the skills |
-| `DOCS_REPO_TOKEN` | Secret | A token that can push a branch and open a pull request in that repository |
+| `DOCS_APP_CLIENT_ID` | Variable | The Client ID of the GitHub App installed on that repository |
+| `DOCS_APP_PRIVATE_KEY` | Secret | A private key for that GitHub App, the whole `.pem` file |
+
+The GitHub App needs the repository permissions **Contents: Read and write** and **Pull requests: Read and write**, and no webhook. Install it on the docs site repository only. The workflow exchanges the key for an installation token that expires after an hour.
 
 The pull request also rewrites the list of skills in the docs site's `docs.yml`, which fills the "Install the Mailchimp skills" page action. Each item takes its description from the skill's summary in `skills.json` and its URL from `baseUrl` under `docsSite`. To do the same by hand, pass `--docs-yml <file>` to `build_docs_skills.py`.
 
