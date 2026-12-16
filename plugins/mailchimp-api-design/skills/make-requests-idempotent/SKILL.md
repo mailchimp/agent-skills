@@ -75,11 +75,26 @@ The server's design is only half of this. The documentation MUST tell clients th
 
 ## Before You Ship
 
-- Writes that can name their resource are PUT requests, and a repeated PUT or DELETE leaves the same state.
-- Every POST whose effect shouldn't happen twice accepts `Idempotency-Key`, and requires it where a duplicate costs money or sends something.
-- The documentation tells clients to send a UUID, the server accepts any string, and keys are scoped to the caller and the operation.
-- The fingerprint is taken from a normalized form of the request.
+Each rule has a level. A Critical rule, when broken, makes a correct client fail in use, or exposes internals or data to someone who shouldn't see them. A Major rule is hard to change once clients depend on the API. A Minor rule is easy to fix at any time.
+
+### Critical
+
+- A repeated PUT or DELETE leaves the same state.
+- A POST requires `Idempotency-Key` where a duplicate costs money or sends something.
+- Keys are scoped to the caller and the operation.
 - The key and the operation's effect are saved together or not at all.
 - A repeat returns the stored response unchanged, a request in progress gets `409`, and a reused key with a different request gets `422`.
-- The retention period is at least 24 hours and is documented.
+
+### Major
+
+- Writes that can name their resource are PUT requests.
+- Every POST whose effect shouldn't happen twice accepts `Idempotency-Key`.
+- The fingerprint is taken from a normalized form of the request.
+
+### Minor
+
+- The documentation tells clients to send a UUID.
+- The server accepts any string as a key.
+- The retention period is at least 24 hours.
+- The retention period is documented.
 - The documentation tells clients when to retry and with which key.

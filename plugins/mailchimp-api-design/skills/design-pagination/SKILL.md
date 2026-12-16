@@ -78,9 +78,22 @@ The count may be computed on request, or refreshed in the background and cached.
 
 ## Before You Ship
 
-- The endpoint pages with an opaque cursor, and the documentation says clients must not interpret it.
-- `count` has a documented default and a maximum of 100 or less, and a value outside the range is a `400`.
+Each rule has a level. A Critical rule, when broken, makes a correct client fail in use, or exposes internals or data to someone who shouldn't see them. A Major rule is hard to change once clients depend on the API. A Minor rule is easy to fix at any time.
+
+### Critical
+
+- The sort order ends in a unique key, such as the identifier, so that no two items tie.
+
+### Major
+
+- The endpoint pages with an opaque cursor.
+- `count` has a maximum of 100 or less, and a value outside the range is a `400`.
 - The response has `next_cursor` and a `next` link in the body and in a `Link` header, and the last page has neither.
 - An empty page is `200` with an empty array.
-- The sort order is documented and ends in a unique key.
 - No page carries a total count. A total, when offered, comes from an info resource that every page links to, with the time it was counted.
+
+### Minor
+
+- The documentation says clients must not interpret the cursor.
+- `count` has a documented default.
+- The sort order is documented.

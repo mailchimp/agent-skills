@@ -157,12 +157,26 @@ A top-level requirement alone says that every operation needs the same access, w
 
 ## Before You Ship
 
+Each rule has a level. A Critical rule, when broken, makes a correct client fail in use, or exposes internals or data to someone who shouldn't see them. A Major rule is hard to change once clients depend on the API. A Minor rule is easy to fix at any time.
+
+### Critical
+
+- Nothing the code does contradicts the description.
+
+### Major
+
+- Every operation has a unique `camelCase` `operationId`.
+- Every property has a type and its constraints, and no example stands in for a definition.
+- The variants of each `oneOf` can be told apart by a named member.
+
+### Minor
+
 - The description was written and reviewed before the code.
 - It declares OpenAPI 3.1 or later, and no schema uses `nullable` or a schema-level `example`.
 - The source is YAML where possible, and the served description defaults to JSON.
-- Every operation has a unique `camelCase` `operationId`, a `summary`, a `description`, and at least one tag.
-- Every property has a type, a description, its constraints, and an example, and no example stands in for a definition.
+- Every operation has a `summary`, a `description`, and at least one tag.
+- Every property has a description and an example.
 - Shared schemas are defined once under `components` with `PascalCase` names.
 - Every operation lists the errors it can return, each with a description of when it happens, and has a `default` response for the rest. All of them reference the shared problem details schema.
-- The variants of each `oneOf` can be told apart by a named member.
 - Every operation states its own security requirement and scopes.
+- Everything the code accepts and returns is in the description.

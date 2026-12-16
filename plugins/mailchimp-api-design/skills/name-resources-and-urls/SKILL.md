@@ -115,13 +115,22 @@ Published paths and links MUST NOT end in a trailing slash. When a request arriv
 
 ## Before You Ship
 
+Each rule has a level. A Critical rule, when broken, makes a correct client fail in use, or exposes internals or data to someone who shouldn't see them. A Major rule is hard to change once clients depend on the API. A Minor rule is easy to fix at any time.
+
+### Major
+
 - Every collection is a plural noun, and each item's path starts with that plural.
 - Path segments are lowercase with hyphens; JSON members, query parameters, and path parameters are `snake_case`.
 - No path contains a verb or an `actions` segment. State changes are PATCH or PUT requests that carry the new state.
 - An operation that produces something creates a resource named with the noun form of the word, with no qualifier in the name.
-- Nesting follows ownership, with at most five identifiers in any path.
+- Nesting follows ownership.
+- No path has more than five identifiers.
 - Every response has links, each with a target and a relation type, in one format across the API. Every resource links to `self`.
-- Identifiers are opaque and non-sequential, and the documentation says clients must not interpret them.
-- No published name has been renamed or removed.
+- Identifiers are opaque and non-sequential.
 - Extensions appear only on alternate representations and generated files, and an alternate representation is served with `Content-Location`.
-- No published path ends in a slash, and a request with one is rewritten or redirected.
+- No published path ends in a slash.
+
+### Minor
+
+- The documentation says clients must not interpret identifiers.
+- A request to a path with a trailing slash is rewritten or redirected.
