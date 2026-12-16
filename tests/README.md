@@ -53,7 +53,7 @@ Write the prompt the way a developer would ask, without naming the skill. "Add a
 
 Grade the outcome, not the wording. The grader types are `regex`, `tool_used`, `tool_order`, `file_exists`, `llm`, and `baseline`. Prefer the deterministic ones. For example, a case for a consent skill could check with `regex` that the generated request sets `status` to `pending` and not `subscribed`, and with `tool_used` that the `Skill` tool fired.
 
-Evals run in a temporary directory with `Bash`, `Write`, `Edit`, and web access removed unless a case grants them. Don't write a case that needs a Mailchimp account or API key: nothing here should call the live API.
+Evals run in a temporary directory with `Bash`, `Write`, `Edit`, and web access removed. Listing one of those tools under `allowed_tools` in a case isn't enough; grant it for the run with `--allow-tools`. The `review-api-design-report-file` case writes a file, so run it with `tests/run-evals.sh mailchimp-api-design --case 'review-api-design*' --allow-tools Write Edit`. The eval sandbox gives the agent no shell, so that case exercises the Markdown report file, and the HTML report isn't covered by an eval. Don't write a case that needs a Mailchimp account or API key: nothing here should call the live API.
 
 ### Not in Continuous Integration
 

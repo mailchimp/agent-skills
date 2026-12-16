@@ -213,11 +213,56 @@ class TestSkillChecks(RepoCopy):
         self.assertEqual(self.validate().returncode, 0)
 
     def test_new_design_skill_joins_the_rubric(self):
-        text = GOOD_SKILL.format(name="design-something") + "\n## Before You Ship\n\n- The new rule holds.\n"
+        text = GOOD_SKILL.format(name="design-something") + "\n## Before You Ship\n\n### Major\n\n- The new rule holds.\n"
         self.add_skill("mailchimp-api-design", "design-something", text)
         rubric = self.root / "plugins/mailchimp-api-design/skills/review-api-design/references/rubric.md"
         self.assertIn("From the `design-something` skill.", rubric.read_text())
         self.assertIn("- The new rule holds.", rubric.read_text())
+
+    def set_checklist(self, skill: str, checklist: str) -> Path:
+        """Replace a design skill's `## Before You Ship` section in the copy."""
+        path = self.root / "plugins/mailchimp-api-design/skills" / skill / "SKILL.md"
+        head = path.read_text().split("## Before You Ship")[0]
+        path.write_text(head + "## Before You Ship\n\n" + checklist)
+        return path
+
+    def rubric_text(self) -> str:
+        self.run_script("sync_manifests.py")
+        return (
+            self.root / "plugins/mailchimp-api-design/skills/review-api-design/references/rubric.md"
+        ).read_text()
+
+    def test_rubric_groups_rules_by_level(self):
+        self.set_checklist(
+            "design-pagination",
+            "### Minor\n\n- The minor rule.\n\n### Major\n\n- The major rule.\n",
+        )
+        section = self.rubric_text().split("From the `design-pagination` skill.")[1].split("\n## ")[0]
+        self.assertIn("### Major\n\n- The major rule.", section)
+        self.assertIn("### Minor\n\n- The minor rule.", section)
+        self.assertLess(section.index("### Major"), section.index("### Minor"))
+
+    def test_checklist_rule_without_a_level_is_rejected(self):
+        self.set_checklist("design-pagination", "- An unleveled rule.\n\n### Major\n\n- The major rule.\n")
+        self.assertFails("checklist rule has no level")
+        self.assertNotIn("An unleveled rule.", self.rubric_text())
+
+    def test_checklist_heading_that_is_not_a_level_is_rejected(self):
+        self.set_checklist("design-pagination", "### Important\n\n- The important rule.\n")
+        self.assertFails("checklist rule has no level")
+
+    def test_title_ignores_headings_inside_code_fences(self):
+        self.set_checklist("author-openapi-descriptions", "### Minor\n\n- The minor rule.\n")
+        rubric = self.rubric_text()
+        self.assertNotIn("## Good: the schema", rubric)
+        self.assertIn("\n## Author OpenAPI Descriptions\n", rubric)
+
+    def test_bullets_inside_code_fences_are_not_rules(self):
+        self.set_checklist(
+            "design-pagination",
+            "### Major\n\n- The major rule.\n\n```yaml\n- not a rule\n```\n",
+        )
+        self.assertNotIn("- not a rule", self.rubric_text())
 
     def test_design_skill_without_a_checklist_is_rejected(self):
         self.add_skill("mailchimp-api-design", "design-something")
@@ -227,6 +272,50 @@ class TestSkillChecks(RepoCopy):
         self.add_skill("mailchimp-marketing-api", "do-a-thing")
         self.add_skill("mailchimp-api-design", "do-a-thing")
         self.assertFails("is also used in plugin")
+
+
+class TestReportTemplate(RepoCopy):
+    TEMPLATE = "plugins/mailchimp-api-design/skills/review-api-design/assets/report-template.html"
+    REQUIRED = {"api", "reviewed", "source", "date", "grade", "meaning", "counts", "areas", "changes", "findings"}
+    FONTS = "https://mailchimp.com/cdn/product/fonts/mailchimp/"
+
+    def template(self) -> str:
+        return (self.root / self.TEMPLATE).read_text(encoding="utf-8")
+
+    def test_template_ships_with_one_empty_data_block_near_the_top(self):
+        text = self.template()
+        blocks = re.findall(r'<script type="application/json" id="review-data">(.*?)</script>', text, re.S)
+        self.assertEqual(len(blocks), 1)
+        self.assertEqual(json.loads(blocks[0]), {})
+        self.assertLess(text.index('id="review-data"'), text.index("<style>"))
+
+    def test_template_requires_the_documented_fields(self):
+        listed = re.search(r"var REQUIRED = \[(.*?)\];", self.template()).group(1)
+        self.assertEqual(set(re.findall(r"'(\w+)'", listed)), self.REQUIRED)
+
+    def test_documented_example_is_valid_report_data(self):
+        doc = (self.root / self.TEMPLATE).parent.parent / "references" / "report-data.md"
+        text = doc.read_text(encoding="utf-8")
+        data = json.loads(re.search(r"```json\n(.*?)\n```", text, re.S).group(1))
+        self.assertLessEqual(self.REQUIRED, set(data))
+        self.assertLessEqual({"departures", "suggestions", "not_judged", "previous"}, set(data))
+
+    def test_reference_states_the_escape_for_less_than(self):
+        doc = (self.root / self.TEMPLATE).parent.parent / "references" / "report-data.md"
+        self.assertIn("`" + chr(92) + "u003c`", doc.read_text(encoding="utf-8"))
+
+    def test_template_loads_nothing_but_the_fonts(self):
+        text = self.template()
+        self.assertNotRegex(text, r"<script[^>]*\bsrc\s*=")
+        self.assertNotRegex(text, r"<link\b")
+        for url in re.findall(r"""url\(\s*['"]?(https?://[^'")\s]+)""", text):
+            self.assertTrue(url.startswith(self.FONTS), url)
+        for url in re.findall(r"""href\s*=\s*["'](https?://[^"']+)""", text):
+            self.assertIn(url, {"https://mailchimp.com/developer/", "https://github.com/mailchimp/marketplace"})
+
+    def test_template_records_the_prism_version_and_license(self):
+        self.assertIn("Prism 1.30.0, MIT License", self.template())
+        self.assertIn("Prism 1.30.0", (self.root / "NOTICE").read_text())
 
 
 class TestWorkflowChecks(RepoCopy):

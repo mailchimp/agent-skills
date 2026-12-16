@@ -26,7 +26,7 @@
     },
     {
       "name": "review-api-design",
-      "summary": "Reviewing an existing API, from its OpenAPI description, source code, or written design: a grade for each area the other skills cover, with the changes that would raise it."
+      "summary": "Reviewing an API or a change to one, from its OpenAPI description, source code, or documentation: a grade set by how serious the open findings are, a report of what to change first, and an offer to make the changes."
     }
   ]
 }

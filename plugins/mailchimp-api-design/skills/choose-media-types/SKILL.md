@@ -68,9 +68,20 @@ An API MUST NOT choose a representation with a query parameter, such as `?format
 
 ## Before You Ship
 
-- Success responses carry one vendor media type with the `+json` suffix, and the type is registered.
+Each rule has a level. A Critical rule, when broken, makes a correct client fail in use, or exposes internals or data to someone who shouldn't see them. A Major rule is hard to change once clients depend on the API. A Minor rule is easy to fix at any time.
+
+### Critical
+
 - A client that sends `Accept: application/json` still gets a `200`, with the vendor type in `Content-Type`.
-- An unsatisfiable `Accept` gets `406`, and an unreadable request body gets `415`.
 - Responses that vary by `Accept` say so with `Vary`.
+
+### Major
+
+- Success responses carry one vendor media type with the `+json` suffix.
+- An unsatisfiable `Accept` gets `406`, and an unreadable request body gets `415`.
 - An alternate representation has its own address, an `alternate` link points to it, and a request with `Accept` gets `200` with `Content-Location`, not a redirect.
 - No query parameter selects the format.
+
+### Minor
+
+- The vendor media type is registered.
