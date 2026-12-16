@@ -7,7 +7,7 @@ A review produces one set of data and presents it as an HTML file, a short summa
 The HTML report is [the report template](../assets/report-template.html) with the review's data in its data block. The template holds the layout, the styles, the Prism syntax highlighter, and the script that draws the page. [The report script](../scripts/build_report.py) fills it in.
 
 1. Write the data as JSON to `api-design-review-data.json` in the working directory.
-2. Run the report script with the command the skill gives. It checks that the file is a JSON object with every required field. It then writes the report beside the data file and renames the data file to match:
+2. Run the report script with the command the skill gives. It checks that the file is a JSON object with every required field, and adds the local time of the build as `time`. It then writes the report beside the data file and moves the data to a file named to match:
 
    | File | Name |
    | --- | --- |
@@ -37,10 +37,12 @@ If you can write files but can't run the script, don't rebuild the template by h
 | `areas` | array | Yes | One object for every area, whether or not the change reaches it: `name`, `grade`, and `note` |
 | `changes` | array | Yes | What to change first: `title`, `level`, `why`, and optional `examples`. A change that covers findings at several levels takes the most serious. |
 | `findings` | array | Yes | Every open finding: `area`, `rule`, `level`, `where`, and `change` |
+| `design` | object | Yes | The design that was reviewed: `overview` and `operations`. See [The Reviewed Design](#the-reviewed-design). |
 | `departures` | array | No | Accepted departures: `text`, `rule_level`, and `counted_as` |
 | `suggestions` | array | No | Optional suggestions for operations the change touches: `text` |
 | `not_judged` | array | No | Rules the material couldn't settle: `rule` and `needs` |
 | `previous` | object | No | The earlier review: `date`, `grade`, and arrays `closed` and `open` of `text` and `level` |
+| `time` | string | No | The local time of the build, such as `14:23 EST`. The report script writes it; leave it out. |
 
 - An area's `name` is one of the values in the table below, written exactly. A finding's `area` uses the same value. List `Compatibility` first, and only for a published API. Set `grade` to `null` for an area the change doesn't reach, with the note `Not part of this change`, and for an area where no rule could be judged, with the note `Not judged`.
 - A `level` is `Breaking`, `Critical`, `Major`, or `Minor`.
@@ -97,6 +99,28 @@ The example below shows four of the areas to stay short. A real report lists all
   "departures": [
     { "text": "`Export.id` is a sequential integer.", "rule_level": "Major", "counted_as": "Minor" }
   ],
+  "design": {
+    "overview": "Adds a list of an account's exports to the Rental API. Nothing else changes.",
+    "operations": [
+      {
+        "method": "GET",
+        "path": "/exports",
+        "status": "New",
+        "summary": "Lists an account's exports",
+        "parameters": [
+          { "name": "offset", "in": "query", "type": "integer", "required": false, "note": "Number of exports to skip. Defaults to `0`." },
+          { "name": "count", "in": "query", "type": "integer", "required": false, "note": "Page size, from 1 to 100. Defaults to `50`." }
+        ],
+        "responses": [
+          { "status": "200", "media_type": "application/vnd.rental.v1+json", "note": "An object with `exports`, an array of `Export`, and `total_items`" },
+          { "status": "400", "media_type": "application/problem+json", "note": "A parameter is out of range" }
+        ],
+        "examples": [
+          { "language": "http", "code": "GET /exports?offset=100&count=50 HTTP/1.1" }
+        ]
+      }
+    ]
+  },
   "suggestions": [
     { "text": "`GET /rentals/{rental_id}` returns its errors as plain JSON. If you're open to it, you could also serve `application/problem+json` to clients that ask for it." }
   ],
@@ -111,6 +135,36 @@ The example below shows four of the areas to stay short. A real report lists all
   }
 }
 ```
+
+## The Reviewed Design
+
+`design` lays out what was reviewed, so that someone who reads only the report can tell what the findings are about. The HTML report shows it last, under "Design under Review," with each operation closed until the reader opens it.
+
+| Field | Type | Required | Holds |
+| --- | --- | --- | --- |
+| `overview` | string | Yes | What the change does as a whole, in one or two sentences |
+| `operations` | array | Yes | One object for every operation under review, in the order the material gives them |
+
+Each operation has these fields:
+
+| Field | Type | Required | Holds |
+| --- | --- | --- | --- |
+| `method` | string | Yes | The HTTP method |
+| `path` | string | Yes | The path, with its parameters in braces |
+| `status` | string | Yes | `New`, or `Changed` for an existing operation the change touches |
+| `summary` | string | Yes | What the operation does, in a few words |
+| `changes` | array | For `Changed` | Strings, one for each thing the change adds, alters, or removes |
+| `parameters` | array | No | Path, query, and header parameters: `name`, `in`, `type`, `required`, and `note` |
+| `request` | object | No | The request body: `media_type`, `note`, and `members`, an array of `name`, `type`, `required`, and `note` |
+| `responses` | array | No | One object for each response: `status`, `media_type`, and `note` |
+| `examples` | array | No | Examples from the material, each with `code` and `language` |
+
+- Describe the design as the material states it, before any recommended change. Don't mention findings, levels, or grades here.
+- List only the operations under review. An operation the change doesn't touch stays out.
+- For a new operation, give every parameter, the request body's members, and every response. For a changed operation, `changes` holds what is different, and the other fields describe the operation as it stands after the change. When a changed operation is large, give the parameters and members the change touches and say in a `note` how many others are unchanged.
+- `required` is `true` or `false`. A `note` is one short phrase: a default, a limit, or what the value means. Name a schema in backticks where the material names one.
+- Leave out a field the material doesn't state. Don't fill one in by guessing.
+- Keep it short. Give at most one example for an operation, and none when the tables already show the shape.
 
 ## Writing the Values
 
@@ -203,6 +257,24 @@ The grade was D on 12 December 2026 and is C now.
 
 - Closed: errors returned with a `200` status (Critical).
 - Still open: offset paging on `GET /exports` (Major).
+
+## Design under Review
+
+Adds a list of an account's exports to the Rental API. Nothing else changes.
+
+### `GET /exports` (New)
+
+Lists an account's exports.
+
+| Parameter | In | Type | Required | Notes |
+| --- | --- | --- | --- | --- |
+| `offset` | query | integer | No | Number of exports to skip. Defaults to `0`. |
+| `count` | query | integer | No | Page size, from 1 to 100. Defaults to `50`. |
+
+| Response | Media type | Notes |
+| --- | --- | --- |
+| `200` | `application/vnd.rental.v1+json` | An object with `exports`, an array of `Export`, and `total_items` |
+| `400` | `application/problem+json` | A parameter is out of range |
 ```
 
-Write each finding as the short block shown: the rule, its level, where, and the change. Don't put findings in a table, and don't add explanation to them. In the real report, show each example in a fenced code block with its language; the indented block above stands in for one.
+Write each finding as the short block shown: the rule, its level, where, and the change. Don't put findings in a table, and don't add explanation to them. Under "Design under Review," give each operation a heading, with a "Changes" list first for a changed operation, then a table for each of the parameters, the request body's members, and the responses that it has. Begin the Markdown report with a line that gives the date and the local time of the review. In the real report, show each example in a fenced code block with its language; the indented block above stands in for one.

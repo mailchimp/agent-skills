@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Build the HTML report for an API design review.
 
-Reads the review data, checks it, and writes a copy of
-../assets/report-template.html with the data in its data block. The report
-and the data are named for the API and the time of the build, so that earlier
-reviews are kept. The fields are described in ../references/report-data.md.
+Reads the review data, checks it, adds the local time of the build as `time`,
+and writes a copy of ../assets/report-template.html with the data in its data
+block. The report and the data are named for the API and the time of the
+build, so that earlier reviews are kept. The fields are described in ../references/report-data.md.
 Needs Python 3.8 or later and nothing else. Run with --help for usage and
 exit codes.
 """
@@ -19,7 +19,7 @@ from datetime import datetime
 from pathlib import Path
 
 TEMPLATE = Path(__file__).resolve().parent.parent / "assets" / "report-template.html"
-REQUIRED = ("api", "reviewed", "source", "date", "grade", "meaning", "counts", "areas", "changes", "findings")
+REQUIRED = ("api", "reviewed", "source", "date", "grade", "meaning", "counts", "areas", "changes", "findings", "design")
 DATA_BLOCK = re.compile(r'(<script type="application/json" id="review-data">\n)\{\}(\n</script>)')
 
 BAD_DATA = 3
@@ -30,10 +30,11 @@ example:
   python3 build_report.py api-design-review-data.json
 
 Writes the report beside the data file, as
-api-design-review-<api-name>-<date>-<time>.html, and renames the data file to
-match, with the extension .json. <api-name> comes from the data's `api` field,
-and the date and time are local, as YYYY-MM-DD-HHMMSS. No existing file is
-replaced. Prints the two paths as JSON: {"report": "...", "data": "..."}.
+api-design-review-<api-name>-<date>-<time>.html, and moves the data to a file
+named to match, with the extension .json. <api-name> comes from the data's
+`api` field, and the date and time are local, as YYYY-MM-DD-HHMMSS. The data
+in both files gains `time`, the local time of the build, such as "14:23 EST".
+No existing file is replaced. Prints the two paths as JSON: {"report": "...", "data": "..."}.
 
 exit codes:
   0  the report was written
@@ -55,7 +56,7 @@ def main() -> None:
         epilog=EPILOG,
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
-    parser.add_argument("data", type=Path, help="JSON file that holds the review data; it is renamed to match the report")
+    parser.add_argument("data", type=Path, help="JSON file that holds the review data; it is moved to a name that matches the report")
     args = parser.parse_args()
 
     try:
@@ -71,6 +72,9 @@ def main() -> None:
         fail(BAD_DATA, f"{args.data} is missing required fields: {', '.join(missing)}. "
                        f"Required: {', '.join(REQUIRED)}.")
 
+    now = datetime.now().astimezone()
+    data["time"] = now.strftime("%H:%M %Z").strip()
+
     try:
         template = TEMPLATE.read_text(encoding="utf-8")
     except OSError as exc:
@@ -83,7 +87,7 @@ def main() -> None:
     report = DATA_BLOCK.sub(lambda m: m.group(1) + block + m.group(2), template)
 
     name = re.sub(r"[^a-z0-9]+", "-", str(data["api"]).lower()).strip("-") or "api"
-    stem = f"api-design-review-{name}-{datetime.now():%Y-%m-%d-%H%M%S}"
+    stem = f"api-design-review-{name}-{now:%Y-%m-%d-%H%M%S}"
     folder, suffix, count = args.data.parent, "", 1
     while any((folder / f"{stem}{suffix}{ext}").exists() for ext in (".html", ".json")):
         count += 1
@@ -91,7 +95,8 @@ def main() -> None:
     target, kept = folder / f"{stem}{suffix}.html", folder / f"{stem}{suffix}.json"
     try:
         target.write_text(report, encoding="utf-8")
-        args.data.replace(kept)
+        kept.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        args.data.unlink()
     except OSError as exc:
         fail(BAD_FILE, f"can't write the report in {folder}: {exc.strerror}.")
     print(json.dumps({"report": str(target), "data": str(kept)}))

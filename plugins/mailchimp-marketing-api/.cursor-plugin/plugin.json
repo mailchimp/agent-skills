@@ -1,7 +1,7 @@
 {
   "name": "mailchimp-marketing-api",
   "displayName": "Mailchimp Marketing API",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Skills for developers building integrations with the Mailchimp Marketing API: contacts and consent, OAuth, webhooks, and bulk jobs.",
   "author": {
     "name": "Mailchimp"
