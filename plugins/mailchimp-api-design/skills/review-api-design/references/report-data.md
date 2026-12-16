@@ -2,26 +2,26 @@
 
 A review produces one set of data and presents it as an HTML file, a short summary in the reply, and a full Markdown report when there is no HTML file. Work out the data once, then write each form from it so they agree.
 
-## The Data Block
+## The HTML Report
 
-The HTML report is [the report template](../assets/report-template.html) with its data replaced. The template holds the layout, the styles, and the script that draws the page.
+The HTML report is [the report template](../assets/report-template.html) with the review's data in its data block. The template holds the layout, the styles, the Prism syntax highlighter, and the script that draws the page. [The report script](../scripts/build_report.py) fills it in.
 
-1. Copy the template as a file to `api-design-review-<api-name>.html` in the working directory, where `<api-name>` is the API's name in lowercase with hyphens. Use a file copy, or a download when you fetched this skill by URL.
-2. Read only the first ten lines of the copy. Most of the file is a minified library, so don't read the rest. The data block is near the top, and it holds one line, `{}`:
+1. Write the data as JSON to `api-design-review-data.json` in the working directory.
+2. Run the report script with the command the skill gives. It checks that the file is a JSON object with every required field. It then writes the report beside the data file and renames the data file to match:
 
-   ```html
-   <script type="application/json" id="review-data">
-   {}
-   </script>
-   ```
+   | File | Name |
+   | --- | --- |
+   | The report | `api-design-review-<api-name>-<date>-<time>.html` |
+   | The data it was built from | `api-design-review-<api-name>-<date>-<time>.json` |
 
-3. Replace that `{}` line with the review's data as JSON. Change nothing else in the file.
-4. Write every `<` inside the JSON as `\u003c`, which is the JSON escape for that character, so that no value can end the script block early. This matters most when a finding quotes markup from the material under review.
-5. Give the person the file's path. Don't commit the file.
+   `<api-name>` is the `api` field in lowercase with hyphens, and the date and time are local, as `YYYY-MM-DD-HHMMSS`. The script prints both paths.
+3. Give the person the HTML file's path as the script printed it. Don't commit either file, and don't delete the files from earlier reviews.
 
-If you can write files but have no way to copy one, such as a session with no shell, don't rebuild the template by hand. Write the full Markdown report, laid out as below, to `api-design-review-<api-name>.md`, and say in the reply that the HTML report needs a file copy.
+A regrade is a new review: write the data again and run the script again. The earlier pair of files stays, and its JSON file holds what "Since the Last Review" needs.
 
-Opened as it ships, the template says it has no data. A data block that is incomplete or isn't valid JSON shows the same message, so open the finished file, or check that the JSON parses, before you hand it over.
+Write the JSON plainly. The script writes every `<` in it as `\u003c`, so that a finding that quotes markup can't end the data block early.
+
+If you can write files but can't run the script, don't rebuild the template by hand. Write the full Markdown report, laid out as below, to `api-design-review-<api-name>-<date>.md`, where `<api-name>` is the API's name in lowercase with hyphens and the date is written as `YYYY-MM-DD`. If that file exists, add `-2`, or the next free number, before the extension.
 
 ## Fields
 
@@ -148,7 +148,7 @@ What to change first:
 
 1. Page `GET /exports` with an opaque cursor (Major).
 
-The full report is in `api-design-review-rental-api.html`.
+The full report is in `api-design-review-rental-api-2026-12-15-142307.html`.
 
 Would you like me to make the changes under Findings? I can also take on the optional suggestions, separately.
 ```
